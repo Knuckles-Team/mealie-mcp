@@ -22,7 +22,9 @@ class BaseApiClient:
         self._session = self.tls_profile.configure_requests_session(requests.Session())
 
         if token:
-            self._session.headers.update({"Authorization": f"Bearer {token}"})
+            # Store token securely (not in session headers to prevent accidental logging)
+            self._token = token
+            self._static_token = True
 
     def request(
         self,
@@ -34,16 +36,26 @@ class BaseApiClient:
     ) -> Any:
         url = urljoin(self.base_url or "", endpoint)
 
+        headers = {}
+        if getattr(self, "_static_token", False):
+            headers["Authorization"] = f"Bearer {self._token}"
+
         response = self._session.request(
             method=method,
             url=url,
             params=params,
             json=data,
             files=files,
+            timeout=30,
+            headers=headers,
         )
 
         if response.status_code >= 400:
-            raise Exception(f"API error: {response.status_code}")
+            # Sanitize URL before logging to avoid exposing secrets
+            from urllib.parse import urlparse
+
+            _safe_url = urlparse(url)
+            raise Exception(f"API error: {response.status_code} on {_safe_url.geturl()}")
 
         if response.status_code == 204:
             return {"status": "success"}

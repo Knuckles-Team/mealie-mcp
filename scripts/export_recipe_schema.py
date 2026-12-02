@@ -42,4 +42,10 @@ app.put("/api/recipes/{slug}")(write)
 app.patch("/api/recipes/{slug}")(write)
 app.post("/api/foods")(food)
 app.post("/api/units")(unit)
-Path(sys.argv[1]).write_text(json.dumps(app.openapi(), indent=2) + "\n")
+    # Validate the output path to prevent path traversal attacks.
+    output_path = Path(sys.argv[1])
+    script_dir = Path(__file__).resolve().parent
+    resolved = output_path.resolve()
+    if not str(resolved).startswith(str(script_dir.resolve())):
+        raise SystemExit("Error: output path must be within the scripts directory")
+    resolved.write_text(json.dumps(app.openapi(), indent=2) + "\n")

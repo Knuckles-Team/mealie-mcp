@@ -22,20 +22,18 @@ from urllib.parse import urljoin
 from scion_sdk.ingest import (
     ChangeSet,
     EntityRef,
-    IngestBinding,
     IngestError,
     KnowledgeIngest,
     MediaAsset,
     Relationship,
     current_ingest,
 )
+from mealie_mcp.kg_ingest import CONTRACT
 
 logger = logging.getLogger("mealie_mcp.kg.media")
 
 _SOURCE = "mealie-mcp"
-_BINDING = IngestBinding(
-    connector="mealie-mcp", stream="mealie", media_type="AssetOccurrence"
-)
+_BINDING = CONTRACT.bind("mealie-mcp", "mealie", media_type="AssetOccurrence")
 
 
 def fetch_recipe_image_bytes(

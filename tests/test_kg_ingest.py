@@ -14,12 +14,15 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from scion_sdk.ingest import IngestError, KnowledgeIngest
+from scion_sdk.ingest import AcceptedContract, IngestError, KnowledgeIngest
 
-from mealie_mcp.kg_ingest import ingest_entities, ingest_recipes, map_recipe
+from mealie_mcp.kg_ingest import CONTRACT, ingest_entities, ingest_recipes, map_recipe
 
 
 class _FakeTransport:
+    async def accepted_contract(self, _connector: str) -> AcceptedContract:
+        return AcceptedContract(CONTRACT.digest)
+
     def __init__(self) -> None:
         self.requests: list[Any] = []
 
@@ -114,7 +117,7 @@ async def test_ingest_recipes_maps_and_writes(ingest):
     assert res is not None
     request = transport.requests[0]
     by_id = {record.record_id: record for record in request.records}
-    assert by_id["mealie:recipe:r-1"].mapping_reference.endswith("/Recipe")
+    assert by_id["mealie:recipe:r-1"].mapping_reference == "contract:mealie-mcp#Recipe"
     # ingredient food/unit edges were added
     edge_types = {
         (
@@ -140,8 +143,8 @@ async def test_ingest_recipes_summary_shape(ingest):
     assert res == {"nodes": 2, "edges": 1}
     request = transport.requests[0]
     by_id = {record.record_id: record for record in request.records}
-    assert by_id["mealie:recipe:r-2"].mapping_reference.endswith("/Recipe")
-    assert by_id["mealie:tag:t-1"].mapping_reference.endswith("/Tag")
+    assert by_id["mealie:recipe:r-2"].mapping_reference == "contract:mealie-mcp#Recipe"
+    assert by_id["mealie:tag:t-1"].mapping_reference == "contract:mealie-mcp#Tag"
 
 
 async def test_retired_structural_alias_is_rejected(ingest):

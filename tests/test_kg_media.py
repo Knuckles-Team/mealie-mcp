@@ -12,12 +12,16 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from scion_sdk.ingest import KnowledgeIngest
+from scion_sdk.ingest import AcceptedContract, KnowledgeIngest
 
+from mealie_mcp.kg_ingest import CONTRACT
 from mealie_mcp.kg_media import fetch_recipe_image_bytes, ingest_recipe_image
 
 
 class _FakeTransport:
+    async def accepted_contract(self, _connector: str) -> AcceptedContract:
+        return AcceptedContract(CONTRACT.digest)
+
     def __init__(self) -> None:
         self.requests: list[Any] = []
         self.blobs: list[bytes] = []

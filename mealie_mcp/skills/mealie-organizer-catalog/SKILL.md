@@ -2,13 +2,11 @@
 name: mealie-organizer-catalog
 skill_type: skill
 description: >-
-  Maintain the Mealie taxonomy via the mealie-mcp MCP server — categories, tags
-  and tools with the `mealie_organizer` tool, plus the foods and units catalog on
-  the `mealie_recipes` tool. Use when the agent must list/create/rename/merge the
-  labels recipes are filed under, curate the reusable food and unit entities, or
-  clean up empty/duplicate organizers. Do NOT use for recipe CRUD/import (use
-  mealie-recipe-management) or meal plans/cookbooks/shopping lists (use
-  mealie-meal-planning); prefer those.
+  Maintain the Mealie taxonomy via mealie-mcp: categories, tags and tools, plus the
+  foods and units catalog. Use to list, create, rename or merge the labels recipes are
+  filed under, curate reusable food and unit entries, or clean up empty or duplicate
+  organizers. Do NOT use for recipe CRUD or import (mealie-recipe-management) or meal
+  plans, cookbooks and shopping lists (mealie-meal-planning).
 license: MIT
 tags: [mealie, taxonomy, categories, tags, foods, units, mcp]
 metadata:

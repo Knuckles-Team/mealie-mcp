@@ -2,14 +2,11 @@
 name: mealie-meal-planning
 skill_type: skill
 description: >-
-  Household meal planning, cookbooks and shopping lists on Mealie via the
-  mealie-mcp MCP server — schedule recipes onto dates, browse/get today's meals,
-  build cookbooks, and manage shopping lists and their items with the
-  domain-typed `mealie_households` tool. Use when the agent must plan meals for a
-  date range, generate a random meal, assemble a shopping list from recipe
-  ingredients, or read household cookbooks. Do NOT use for recipe CRUD/import
-  (use mealie-recipe-management) or for category/tag/food/unit taxonomy (use
-  mealie-organizer-catalog); prefer those.
+  Plan household meals on Mealie via mealie-mcp: schedule recipes onto dates, read
+  today's meals, build cookbooks, and manage shopping lists and their items. Use to plan
+  a date range, pick a random meal, build a shopping list from recipe ingredients, or
+  read cookbooks. Do NOT use for recipe CRUD or import (mealie-recipe-management) or
+  taxonomy (mealie-organizer-catalog).
 license: MIT
 tags: [mealie, meal-plan, cookbook, shopping-list, household, mcp]
 metadata:

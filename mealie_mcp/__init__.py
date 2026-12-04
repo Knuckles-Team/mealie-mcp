@@ -25,3 +25,7 @@ connector = Connector(
     tools="mealie_mcp.mcp_server",
     instructions="mealie-mcp MCP Server — Mealie recipes, meal plans, shopping lists and household administration as typed per-operation tools.",
 )
+
+
+def reuse_probe() -> int:
+    return 1

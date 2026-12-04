@@ -2,14 +2,11 @@
 name: mealie-recipe-management
 skill_type: skill
 description: >-
-  Recipe CRUD and import on Mealie via the mealie-mcp MCP server — list/search
-  recipes, read one by slug, create from a URL/HTML/image, update, duplicate,
-  and manage recipe images with the domain-typed `mealie_recipes` tool. Use when
-  the agent must browse or search the recipe catalog, import a recipe from the
-  web or a photo, edit recipe fields, or push recipes into the knowledge graph.
-  Do NOT use for meal-plan scheduling, cookbooks or shopping lists (use
-  mealie-meal-planning) or for categories/tags/tools/foods/units taxonomy (use
-  mealie-organizer-catalog); prefer those.
+  Manage recipes on Mealie via mealie-mcp: list and search recipes, read one by slug,
+  create from a URL, HTML or image, update, duplicate, and manage recipe images. Use to
+  browse the catalog, import a recipe from the web or a photo, or edit recipe fields. Do
+  NOT use for meal plans, cookbooks or shopping lists (mealie-meal-planning) or taxonomy
+  (mealie-organizer-catalog).
 license: MIT
 tags: [mealie, recipes, cooking, import, rest-api, mcp]
 metadata:

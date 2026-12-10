@@ -9,6 +9,7 @@ The `mealie-mcp` server serves its packaged skills, prompts and ontology to any 
 ## Delivery mapping
 
 Component: mealie-mcp connector
+Part: conn.home.mealie-mcp — mealie-mcp
 
 Code: ../../mealie_mcp/__init__.py
 

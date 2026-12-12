@@ -55,7 +55,9 @@ class BaseApiClient:
             from urllib.parse import urlparse
 
             _safe_url = urlparse(url)
-            raise Exception(f"API error: {response.status_code} on {_safe_url.geturl()}")
+            raise Exception(
+                f"API error: {response.status_code} on {_safe_url.geturl()}"
+            )
 
         if response.status_code == 204:
             return {"status": "success"}

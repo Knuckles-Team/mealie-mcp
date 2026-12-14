@@ -17,8 +17,8 @@ Run `uv run pytest tests` and `pre-commit run --all-files` from the repository r
 
 ## Row test entries
 
-- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R003`: `tests/test_scion_0_17.py::test_the_scion_sdk_0_17_line_is_served` — parses pyproject.toml, asserts every scion-sdk requirement holds >=0.17.0,<0.18, reads uv.lock for a resolved 0.17.x scion-sdk, and imports the SDK RefusalError the served refusals ride on.
-- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004`: `tests/test_link_emission.py::test_the_recipe_class_is_a_peer_of_the_contract`, `tests/test_link_emission.py::test_nutrition_block_keys_become_nutrient_names`, `tests/test_link_emission.py::test_a_recipe_carries_one_normalized_key_per_stated_nutrient`, `tests/test_link_emission.py::test_the_ingest_shares_one_node_and_counts_refusals` (the emitted record carries the edge with the contract and role, the key normalizes through the contract, and a record with an unusable key yields a counted per-edge refusal that does not fail the run)
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R003`: `tests/test_scion_0_17.py::test_the_scion_sdk_0_17_line_is_served` — parses pyproject.toml, asserts every scion-sdk requirement holds >=0.17.1,<0.18, reads uv.lock for a resolved 0.17.x scion-sdk, and imports the SDK RefusalError the served refusals ride on.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004`: `tests/test_link_emission.py::test_the_recipe_class_is_a_peer_of_the_contract`, `tests/test_link_emission.py::test_nutrition_block_keys_become_nutrient_names`, `tests/test_link_emission.py::test_a_recipe_carries_one_normalized_key_per_stated_nutrient`, `tests/test_link_emission.py::test_the_ingest_shares_one_node_and_counts_refusals` (the emitted record carries the edge with the contract and role, the key normalizes through the contract, and a record with an unusable key yields a counted per-edge refusal that does not fail the run), `tests/test_served_declaration.py::test_the_served_declaration_carries_the_declared_edges`
 
 ## Failure modes
 

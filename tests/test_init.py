@@ -2,7 +2,6 @@ import sys
 from unittest.mock import patch
 
 from fastmcp import FastMCP
-
 from scion_sdk.connector import build_server
 
 

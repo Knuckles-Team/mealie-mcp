@@ -6,4 +6,5 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 
 - [x] T001 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001 Default content.
 - [x] T002 [US2] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002 The pack extends only the core ontology.
-- [x] T003 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R003 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
+- [x] T003 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R003 Serve the scion-sdk 0.17 line: move the pin, relock, and bind the test.
+- [x] T004 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004 Emit the peer edges of a recipe on the shared meal-nutrition contract and bind the tests.

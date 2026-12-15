@@ -28,6 +28,7 @@ from scion_sdk.ingest import (
     Relationship,
     current_ingest,
 )
+
 from mealie_mcp.kg_ingest import CONTRACT
 
 logger = logging.getLogger("mealie_mcp.kg.media")

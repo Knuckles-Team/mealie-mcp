@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,14 @@ from scion_sdk.ingest import (
     KnowledgeIngest,
     Relationship,
     current_ingest,
+)
+from scion_sdk.links import (
+    HAS_LINK_KEY,
+    LINK_KEY_NODE_TYPE,
+    LinkContractError,
+    get_contract,
+    key_node_id,
+    normalize_key,
 )
 
 logger = logging.getLogger("mealie_mcp.kg")
@@ -41,6 +50,10 @@ _DECLARATION = Path(__file__).parent / "ontology" / "mappings" / "source.yaml"
 CONTRACT = ContractSource(digest=hashlib.sha256(_DECLARATION.read_bytes()).hexdigest())
 
 _BINDING = CONTRACT.bind("mealie-mcp", _DOMAIN)
+
+#: The recipe-to-nutrient join: a recipe is a peer, keyed by each nutrient its nutrition block states.
+NUTRITION_CONTRACT = "meal-nutrition-link"
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def _to_entity(record: dict[str, Any]) -> Entity:
@@ -120,14 +133,70 @@ def _str_id(value: Any) -> str | None:
     return str(value)
 
 
+def nutrient_name(key: str) -> str:
+    """The nutrient name of one nutrition block key (``saturatedFatContent`` -> ``saturated-fat``)."""
+    stem = key.removesuffix("Content")
+    return _CAMEL_BOUNDARY.sub("-", stem).lower()
+
+
+def _nutrient_links(
+    recipe_node_id: str,
+    nutrition: Any,
+    seen_keys: set[str],
+    refused: list[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The shared nutrient key nodes and ``hasLinkKey`` links of one recipe.
+
+    One edge per key of the recipe's nutrition block that states a value. A key
+    that is no nutrient name refuses that one edge (appended to ``refused``) and
+    the recipe keeps its other edges.
+    """
+    entities: list[dict[str, Any]] = []
+    relationships: list[dict[str, Any]] = []
+    if not isinstance(nutrition, dict):
+        return entities, relationships
+    contract = get_contract(NUTRITION_CONTRACT)
+    for key_name, value in nutrition.items():
+        if value is None or str(value).strip() == "":
+            continue
+        try:
+            key = normalize_key(contract, nutrient_name(str(key_name)))
+        except LinkContractError as exc:
+            logger.warning(
+                "nutrient link key refused for %s: %s", recipe_node_id, exc.code
+            )
+            refused.append(f"{recipe_node_id}:{key_name}")
+            continue
+        key_id = key_node_id(contract, key)
+        if key_id not in seen_keys:
+            seen_keys.add(key_id)
+            entities.append(
+                {
+                    "id": key_id,
+                    "node_type": LINK_KEY_NODE_TYPE,
+                    "contract": contract.name,
+                    "key": key,
+                }
+            )
+        relationships.append(
+            {"source": recipe_node_id, "target": key_id, "relationship": HAS_LINK_KEY}
+        )
+    return entities, relationships
+
+
 def map_recipe(
     recipe: dict[str, Any],
+    *,
+    seen_keys: set[str] | None = None,
+    refused: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Map ONE Mealie recipe record → entities + relationships.
 
     Handles both the list-shaped summary (``get_recipes`` items) and the full
     single-recipe body (``get_recipes_slug``, which additionally carries
-    ``recipeIngredient``). Returns ``(entities, relationships)``.
+    ``recipeIngredient``). Returns ``(entities, relationships)``. A recipe that
+    states nutrition values links to the shared nutrient key node of each one;
+    refused keys are appended to ``refused``.
     """
     entities: list[dict[str, Any]] = []
     relationships: list[dict[str, Any]] = []
@@ -155,6 +224,15 @@ def map_recipe(
             "externalToolId": rid,
         }
     )
+
+    key_nodes, key_edges = _nutrient_links(
+        recipe_node_id,
+        recipe.get("nutrition"),
+        set() if seen_keys is None else seen_keys,
+        [] if refused is None else refused,
+    )
+    entities.extend(key_nodes)
+    relationships.extend(key_edges)
 
     # household link (Person authorship via userId, household via householdId)
     hid = _str_id(recipe.get("householdId"))
@@ -322,16 +400,19 @@ async def ingest_recipes(
     """
     all_entities: list[dict[str, Any]] = []
     all_relationships: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    refused: list[str] = []
     for recipe in recipes or []:
         if not isinstance(recipe, dict):
             continue
-        ents, rels = map_recipe(recipe)
+        ents, rels = map_recipe(recipe, seen_keys=seen_keys, refused=refused)
         all_entities.extend(ents)
         all_relationships.extend(rels)
     if not all_entities:
         return None
     try:
-        return await ingest_entities(all_entities, all_relationships, ingest=ingest)
+        written = await ingest_entities(all_entities, all_relationships, ingest=ingest)
+        return {**written, "link_refusals": len(refused)}
     except IngestError:
         logger.warning("mealie KG ingest unavailable; skipping ingest_recipes")
         return None

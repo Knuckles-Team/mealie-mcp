@@ -146,7 +146,7 @@ async def test_ingest_recipes_summary_shape(ingest):
         "tags": [{"id": "t-1", "name": "Spicy", "slug": "spicy"}],
     }
     res = await ingest_recipes([summary], ingest=service)
-    assert res == {"nodes": 2, "edges": 1}
+    assert res == {"nodes": 2, "edges": 1, "link_refusals": 0}
     request = transport.requests[0]
     by_id = {record.record_id: record for record in request.records}
     assert by_id["mealie:recipe:r-2"].mapping_reference == "contract:mealie-mcp#Recipe"

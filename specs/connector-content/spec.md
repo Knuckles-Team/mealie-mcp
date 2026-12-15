@@ -55,6 +55,31 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - The `mealie-mcp` package keeps the entry point and module layout named in the rows.
 - The shared SDK supplies the transport, authentication, retry and certification helpers the rows reuse.
 
+## Cross-connector use cases
+
+The recipe classes join with the classes other fleet connectors serve through the shared key of the `meal-nutrition-link` contract.
+
+### CQ-1 Which recipes supply the nutrients a person's target requires?
+
+- Join keys: mealie-mcp serves Recipe nutrition, wger-agent serves NutritionTarget, world-reference-mcp serves nutrient reference data
+- OWL: Ingredient hasLinkKey LinkKey; NutritionTarget hasLinkKey LinkKey; core:requiresNutrient is derived over the shared key node
+- SHACL: every nutrient key matches nutrient:<lower-case-hyphenated name>
+- UQL: SELECT ?r ?g WHERE { ?r core:requiresNutrient ?n . ?g core:requiresNutrient ?n }
+
+### CQ-2 Which meal plan entries cover a daily nutrient summary?
+
+- Join keys: mealie-mcp serves MealPlan, wger-agent serves MealEntry and DailyNutrientSummary, world-reference-mcp serves nutrient reference data
+- OWL: MealPlan hasLinkKey LinkKey; DailyNutrientSummary hasLinkKey LinkKey
+- SHACL: two peers of one nutrient reach the same linkkey node id
+- UQL: SELECT ?p ?s WHERE { ?p core:hasLinkKey ?k . ?s core:hasLinkKey ?k . FILTER(?p != ?s) }
+
+### CQ-3 Which nutrients does a recipe carry that no target tracks?
+
+- Join keys: mealie-mcp serves Ingredient, wger-agent serves NutritionTarget, world-reference-mcp serves nutrient reference data
+- OWL: Ingredient hasLinkKey LinkKey; NutritionTarget hasLinkKey LinkKey
+- SHACL: a nutrient key names at most one key node
+- UQL: SELECT ?k WHERE { ?i core:hasLinkKey ?k . FILTER NOT EXISTS { ?g a core:Goal ; core:hasLinkKey ?k } }
+
 ## Traceability
 
 | Label | Rows | Design section | Test ID | Evidence |

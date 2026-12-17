@@ -10,3 +10,5 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T004 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
 - [x] T005 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R005 Emit the peer edges of a recipe on the shared meal-nutrition contract and bind the tests.
 - [ ] T006 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006 Serve one typed tool per resource with a method argument instead of 254 endpoint tools (planned).
+- [x] T007 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007 Declare the connector profile the README is rendered from and bind the tests.
+- [x] T008 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008 Declare the effect of every served tool that states none and bind the test.

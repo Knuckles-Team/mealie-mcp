@@ -5073,3 +5073,17 @@ ROLES = (
         ),
     ),
 )
+
+#: What each tool that no HTTP verb classifies does: read, write (adds or edits,
+#: recoverable) or destructive (overwrites, deletes, sends, runs code or changes access);
+#: served as the tool's annotations.
+EFFECTS = {
+    "mealie_ingest_recipes": "write",
+    "mealie_recipe_create": "write",
+    "mealie_recipe_food_create": "write",
+    "mealie_recipe_foods": "read",
+    "mealie_recipe_patch": "write",
+    "mealie_recipe_unit_create": "write",
+    "mealie_recipe_units": "read",
+    "mealie_recipe_update": "write",
+}

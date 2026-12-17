@@ -6,6 +6,11 @@ Governing spec: [spec.md](spec.md).
 |---|---|---|---|
 | T-001 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001` | `tests/test_default_content_surfaces.py::test_default_content_surfaces` (planned) | `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. |
 | T-002 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002` | `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term` | The served Turtle declares none of the listed core terms. |
+| T-003 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006` | `tests/test_agent_rows.py` | The prompt `culinary_specialist` has exactly one row and the row names only tools the prompt holds. |
+| T-004 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007` | `tests/test_agent_rows.py` | The prompt `mealie-household-administrator` has exactly one row and the row names only tools the prompt holds. |
+| T-005 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008` | `tests/test_agent_rows.py` | The prompt `mealie-meal-planner` has exactly one row and the row names only tools the prompt holds. |
+| T-006 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009` | `tests/test_agent_rows.py` | The prompt `mealie-recipe-browser` has exactly one row and the row names only tools the prompt holds. |
+| T-007 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010` | `tests/test_agent_rows.py` | The prompt `mealie-recipe-curator` has exactly one row and the row names only tools the prompt holds. |
 
 ## Negative and boundary cases
 

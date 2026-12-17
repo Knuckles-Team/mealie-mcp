@@ -44,11 +44,21 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 
 - **FR-001**: Default content. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`.
 - **FR-002**: The pack extends only the core ontology. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`.
+- **FR-003**: Mealie Culinary Specialist agent. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006`.
+- **FR-004**: Household administrator agent: manage the households, groups, backups and accounts of the Mealie server. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007`.
+- **FR-005**: Meal planner agent: plan the week's meals and keep the shopping lists current. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008`.
+- **FR-006**: Recipe browser agent: find recipes for a visitor from the public explore pages. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009`.
+- **FR-007**: Recipe curator agent. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010`.
 
 ## Success Criteria
 
 - **SC-001**: `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`.
 - **SC-002**: The served Turtle declares none of the listed core terms. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`.
+- **SC-003**: The prompt `culinary_specialist` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006`.
+- **SC-004**: The prompt `mealie-household-administrator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007`.
+- **SC-005**: The prompt `mealie-meal-planner` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008`.
+- **SC-006**: The prompt `mealie-recipe-browser` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009`.
+- **SC-007**: The prompt `mealie-recipe-curator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010`.
 
 ## Assumptions
 
@@ -86,3 +96,8 @@ The recipe classes join with the classes other fleet connectors serve through th
 |---|---|---|---|---|
 | FR-001 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001` | plan.md Production caller chain | T-001 | tests/test_default_content_surfaces.py::test_default_content_surfaces |
 | FR-002 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-003 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
+| FR-004 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007` | [plan.md](plan.md) | T-004 | [test-spec.md](test-spec.md) |
+| FR-005 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008` | [plan.md](plan.md) | T-005 | [test-spec.md](test-spec.md) |
+| FR-006 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009` | [plan.md](plan.md) | T-006 | [test-spec.md](test-spec.md) |
+| FR-007 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010` | [plan.md](plan.md) | T-007 | [test-spec.md](test-spec.md) |

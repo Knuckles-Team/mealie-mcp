@@ -222,6 +222,11 @@ None. The constitution check passed.
 
 - `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`: `mealie-mcp` in `pyproject.toml` runs `scion_sdk.cli:serve`, which builds the server from the `scion_sdk.connector` entry point `mealie_mcp:connector` (`mealie_mcp/__init__.py:6`); the SDK `Connector` then lists the packaged skills, ontology and prompts.
 - `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`: the ontology loader reads `mealie_mcp/ontology/` at server start; the engine imports the served pack and finds no redeclared core term.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R006`: MCP `prompts/list` -> `mealie_mcp/prompts/culinary_specialist.json` served by the SDK from the package.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R007`: MCP `prompts/list` -> `mealie_mcp/prompts/mealie-household-administrator.json` served by the SDK from the package.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008`: MCP `prompts/list` -> `mealie_mcp/prompts/mealie-meal-planner.json` served by the SDK from the package.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009`: MCP `prompts/list` -> `mealie_mcp/prompts/mealie-recipe-browser.json` served by the SDK from the package.
+- `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010`: MCP `prompts/list` -> `mealie_mcp/prompts/mealie-recipe-curator.json` served by the SDK from the package.
 
 ## Cross-repo seams
 

@@ -74,7 +74,7 @@ def server() -> _Server:
 def client(server: _Server) -> Api:
     api = Api(
         base_url="https://service.example.invalid",
-        token="test-token",
+        token="test-token",  # sanitizer:ignore - synthetic fixture, never a real credential
         tls_profile=_profile(),
     )
     with patch.object(api._session, "request", side_effect=server.handle):

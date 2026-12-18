@@ -2,6 +2,7 @@
 from typing import Any
 
 from mealie_mcp.api.api_client_base import BaseApiClient
+from mealie_mcp.person_tools import record_token_issuance
 
 
 class Api(BaseApiClient):
@@ -345,9 +346,13 @@ class Api(BaseApiClient):
     ) -> Any:
         """Create Invite Token"""
         params = None
-        return self.request(
+        result = self.request(
             "POST", "/api/households/invitations", params=params, data=data
         )
+        # Row R023: the invitation token is a sensitive result; the issuance
+        # audit holds its length and digest only, never the value.
+        record_token_issuance(result, purpose="household-invitation")
+        return result
 
     def email_invitation(self, data: dict, accept_language: Any | None = None) -> Any:
         """Email Invitation"""

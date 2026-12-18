@@ -7,8 +7,11 @@ interaction is mocked at the session boundary; no test reaches a live
 service and no fixture carries a real credential.
 """
 
+import asyncio
+import hashlib
 import json
 import logging
+import secrets
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -16,8 +19,10 @@ import requests
 from fastmcp import Client, FastMCP
 from scion_sdk.exceptions import RefusalError
 from scion_sdk.mcp.method_tools import register_method_tools
+from scion_sdk.mcp.secret_redaction import REDACTED, install
 
 from mealie_mcp.api_client import Api
+from mealie_mcp.person_tools import mark_token_results_sensitive
 
 EMAIL = "person-one@example.test"
 USER_ID = "11111111-1111-1111-1111-111111111111"
@@ -323,3 +328,107 @@ async def test_unapproved_ensure_user_changes_nothing():
         read = await served.call_tool("mealie_find_user", {"email": EMAIL})
         assert upstream.find_user.called is True
         assert read.data["found"] is True
+
+
+class ServedTokenTools:
+    """The two token tools as the served surface carries them."""
+
+    generate_token = Api.generate_token
+    create_invite_token = Api.create_invite_token
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023
+def test_token_results_are_sensitive_and_never_recorded(client, server, caplog):
+    """The two token tools mark their result sensitive on the served
+    surface; a call delivers the token to its caller only, and the audit
+    record, the log and the trace hold its length and digest, never the
+    token."""
+    reset_token = secrets.token_urlsafe(32)
+    invite_token = secrets.token_urlsafe(32)
+
+    # The marking plus the SDK middleware on a bare server: the call
+    # records its audit line and its tool_call trace. (The real served
+    # surface is checked last: building it resets the logging capture.)
+    caplog.set_level(logging.DEBUG)
+    mcp = FastMCP("mealie-token-test")
+    register_method_tools(mcp, ServedTokenTools, lambda: client, prefix="mealie")
+    mark_token_results_sensitive(mcp)
+    install(mcp)
+
+    def holds(record: logging.LogRecord, needle: str) -> bool:
+        if needle in record.getMessage():
+            return True
+        return any(needle in str(value) for value in vars(record).values())
+
+    async def run_calls():
+        async with Client(mcp) as served_client:
+            server.queue(200, json.dumps({"token": reset_token}).encode())
+            reset = await served_client.call_tool(
+                "mealie_generate_token",
+                {"data": {"email": EMAIL, "expiresIn": 3600}},
+            )
+            server.queue(
+                200, json.dumps({"token": invite_token, "usesLeft": 5}).encode()
+            )
+            invited = await served_client.call_tool(
+                "mealie_create_invite_token",
+                {"data": {"email": EMAIL, "role": 1}},
+            )
+            return reset, invited
+
+    reset, invited = asyncio.run(run_calls())
+
+    # The token reaches the caller of that call, and only that caller.
+    assert reset.structured_content["token"] == reset_token
+    assert invited.structured_content["token"] == invite_token
+    assert invited.structured_content["usesLeft"] == 5
+
+    records = caplog.records
+    assert not any(holds(record, reset_token) for record in records)
+    assert not any(holds(record, invite_token) for record in records)
+
+    # The audit record holds the length and a short digest only.
+    issued = {
+        getattr(record, "purpose", None): record
+        for record in records
+        if getattr(record, "purpose", None)
+    }
+    reset_audit = issued["password-reset"]
+    assert reset_audit.token_length == len(reset_token)
+    assert (
+        reset_audit.token_digest
+        == hashlib.sha256(reset_token.encode("utf-8")).hexdigest()[:16]
+    )
+    invite_audit = issued["household-invitation"]
+    assert invite_audit.token_length == len(invite_token)
+    assert (
+        invite_audit.token_digest
+        == hashlib.sha256(invite_token.encode("utf-8")).hexdigest()[:16]
+    )
+
+    # The recorded arguments keep the user and the expiry; the recorded
+    # result holds the redaction marker, never the token.
+    calls = [
+        record
+        for record in records
+        if getattr(record, "tool", None) == "mealie_generate_token"
+    ]
+    assert len(calls) == 1
+    arguments = calls[0].arguments
+    assert arguments["data"]["email"] == EMAIL
+    assert arguments["data"]["expiresIn"] == 3600
+    assert calls[0].result["token"] == REDACTED
+
+    # The real declaration: the connector's verbose_register marks both
+    # tools sensitive on the served surface, and the SDK stamps the
+    # declared field against the output schema at build.
+    from scion_sdk.connector import build_server
+
+    served = build_server("mealie_mcp", command_args=[])[1]
+    listed = asyncio.run(served.list_tools(run_middleware=False))
+    by_name = {tool.name: tool for tool in listed}
+    for name in ("mealie_generate_token", "mealie_create_invite_token"):
+        tool = by_name[name]
+        assert tool.meta["returnsSecret"] is True
+        assert tool.meta["secretFields"] == ["token"]
+        assert "token" in tool.output_schema["properties"]

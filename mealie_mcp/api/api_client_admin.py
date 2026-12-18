@@ -1,9 +1,10 @@
 #!/usr/bin/env python
 # ============================================================================
 # Hand-written person-lifecycle composites. These are NOT generated
-# operations: the generated calls of this class stay untouched, and each
-# composite below composes them into one served tool (spec rows
-# CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021 to R024).
+# operations: the generated calls of this class stay untouched, except the
+# two token calls the lifecycle row names — generate_token carries the R023
+# issuance audit — and each composite below composes them into one served
+# tool (spec rows CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021 to R024).
 # ============================================================================
 import secrets
 from collections.abc import Mapping
@@ -14,6 +15,7 @@ from scion_sdk.mcp.destructive import destructive_operation
 
 from mealie_mcp.api.api_client_base import BaseApiClient
 from mealie_mcp.person_models import UserAccount, UserEnsured, UserFound
+from mealie_mcp.person_tools import record_token_issuance
 
 #: The authentication methods ``mealie_ensure_user`` accepts, mapped to the
 #: upstream auth-method values: ``oidc`` is the identity-provider sign-in and
@@ -180,9 +182,13 @@ class Api(BaseApiClient):
     def generate_token(self, data: dict, accept_language: Any | None = None) -> Any:
         """Generate Token"""
         params = None
-        return self.request(
+        result = self.request(
             "POST", "/api/admin/users/password-reset-token", params=params, data=data
         )
+        # Row R023: the reset token is a sensitive result; the issuance
+        # audit holds its length and digest only, never the value.
+        record_token_issuance(result, purpose="password-reset")
+        return result
 
     def delete_admin_users_item_id(
         self, item_id: str, accept_language: Any | None = None

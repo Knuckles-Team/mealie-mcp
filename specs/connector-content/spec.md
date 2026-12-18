@@ -44,6 +44,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 
 - **FR-001**: Default content. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`.
 - **FR-002**: The pack extends only the core ontology. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`.
+- **FR-003**: The connector serves a person's account lifecycle: exact find, an ensure in a named group and household with no exposed password, sensitive tokens, and removal as the only way to end access. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024`.
 
 ## Success Criteria
 
@@ -86,3 +87,4 @@ The recipe classes join with the classes other fleet connectors serve through th
 |---|---|---|---|---|
 | FR-001 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001` | plan.md Production caller chain | T-001 | tests/test_default_content_surfaces.py::test_default_content_surfaces |
 | FR-002 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-003 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024` | [plan.md](plan.md) | `tests/test_person_lifecycle.py::test_find_user_is_exact_and_names_group_and_household` | [test-spec.md](test-spec.md) |

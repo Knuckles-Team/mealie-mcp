@@ -291,6 +291,27 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
+                "mealie_find_user",
+                params=(
+                    "email",
+                    "username",
+                ),
+                result=(
+                    "found",
+                    "user",
+                ),
+                refusals=(
+                    Refusal(
+                        "INVALID_INPUT",
+                        "the lookup takes exactly one of email or username",
+                    ),
+                    Refusal(
+                        "USER_LOOKUP_AMBIGUOUS",
+                        "more than one user matches the lookup value",
+                    ),
+                ),
+            ),
+            ToolStep(
                 "mealie_post_admin_users",
                 params=(
                     "accept_language",
@@ -4397,6 +4418,7 @@ LINKS = (
         "mealie-manage-admin-user",
         tools=(
             "mealie_delete_admin_users_item_id",
+            "mealie_find_user",
             "mealie_get_admin_users",
             "mealie_get_admin_users_item_id",
             "mealie_post_admin_users",

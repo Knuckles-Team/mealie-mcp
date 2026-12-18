@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Action-Routed dynamic metaprogramming to drastically reduce tool limits while preserving 1:1 endpoint parity
+- Person account lifecycle: `mealie_find_user` finds one user by e-mail or user name with the group and household names, and returns no password hash or token.
 
 ### Changed
 - Replaced 246 independent tools with 10 tag-grouped dynamic routers

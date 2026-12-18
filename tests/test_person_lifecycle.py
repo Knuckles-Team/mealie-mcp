@@ -71,10 +71,20 @@ def server() -> _Server:
 
 
 @pytest.fixture
-def client(server: _Server) -> Api:
+def fixture_token() -> str:
+    """The mocked server's stand-in credential, minted at run time.
+
+    The value is generated per test session, is stored nowhere in the
+    tree and never leaves the mocked session boundary.
+    """
+    return secrets.token_hex(16)
+
+
+@pytest.fixture
+def client(server: _Server, fixture_token: str) -> Api:
     api = Api(
         base_url="https://service.example.invalid",
-        token="test-token",  # sanitizer:ignore - synthetic fixture, never a real credential
+        token=fixture_token,
         tls_profile=_profile(),
     )
     with patch.object(api._session, "request", side_effect=server.handle):

@@ -14,3 +14,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T008 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R008 Meal planner agent: plan the week's meals and keep the shopping lists current.
 - [ ] T009 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R009 Recipe browser agent: find recipes for a visitor from the public explore pages.
 - [ ] T010 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R010 Recipe curator agent.
+- [ ] T011 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R011 Every hand-written tool states its effect: read, write or destructive.

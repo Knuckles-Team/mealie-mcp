@@ -5073,3 +5073,19 @@ ROLES = (
         ),
     ),
 )
+
+#: What each hand-written tool does: read, write (adds or edits, recoverable) or destructive
+#: (overwrites, deletes, sends, runs code or changes access); served as the tool's annotations.
+EFFECTS = {
+    "mealie_add_recipe_ingredients_to_list": "write",
+    "mealie_add_single_recipe_ingredients_to_list": "write",
+    "mealie_ingest_recipes": "write",
+    "mealie_post_households_mealplans": "write",
+    "mealie_recipe_create": "write",
+    "mealie_recipe_food_create": "write",
+    "mealie_recipe_foods": "read",
+    "mealie_recipe_patch": "write",
+    "mealie_recipe_unit_create": "write",
+    "mealie_recipe_units": "read",
+    "mealie_recipe_update": "write",
+}

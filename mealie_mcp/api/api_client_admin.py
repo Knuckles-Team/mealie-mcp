@@ -180,6 +180,12 @@ class Api(BaseApiClient):
             "PUT", f"/api/admin/users/{item_id}", params=params, data=data
         )
 
+    # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023 — the minted reset token
+    # grants a sign-in, so this write carries the explicit destructive
+    # declaration: the owner-approval gate until scion-sdk 0.18.1 replaces
+    # destructive_operation with approval_required; the served ``confirm``
+    # argument is only the second layer of that gate, never its source.
+    @destructive_operation
     def generate_token(self, data: dict, accept_language: Any | None = None) -> Any:
         """Generate Token"""
         params = None
@@ -474,6 +480,11 @@ class Api(BaseApiClient):
             return UserFound(found=False)
         return UserFound(found=True, user=_user_account(matches[0]))
 
+    # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022 — the declared effect
+    # (destructive, the row's access_grant gated by approval) is the
+    # owner-approval gate until scion-sdk 0.18.1 replaces
+    # destructive_operation with approval_required; the served ``confirm``
+    # argument is only the second layer of that gate, never its source.
     @destructive_operation
     def ensure_user(
         self,

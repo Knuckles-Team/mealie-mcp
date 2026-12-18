@@ -365,14 +365,14 @@ def test_token_results_are_sensitive_and_never_recorded(client, server, caplog):
             server.queue(200, json.dumps({"token": reset_token}).encode())
             reset = await served_client.call_tool(
                 "mealie_generate_token",
-                {"data": {"email": EMAIL, "expiresIn": 3600}},
+                {"data": {"email": EMAIL, "expiresIn": 3600}, "confirm": True},
             )
             server.queue(
                 200, json.dumps({"token": invite_token, "usesLeft": 5}).encode()
             )
             invited = await served_client.call_tool(
                 "mealie_create_invite_token",
-                {"data": {"email": EMAIL, "role": 1}},
+                {"data": {"email": EMAIL, "role": 1}, "confirm": True},
             )
             return reset, invited
 
@@ -526,3 +526,79 @@ async def test_unapproved_remove_user_changes_nothing():
         )
         assert upstream.remove_user.called is True
         assert approved.data["status"] == "removed"
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023
+async def test_unapproved_token_calls_change_nothing():
+    """The declared effect gates both token tools: an unapproved call is
+    refused and mints no token upstream, while the approved call delivers
+    its value to its caller."""
+    upstream = MagicMock()
+    upstream.generate_token.return_value = {"token": "fixture-reset-token"}
+    upstream.create_invite_token.return_value = {"token": "fixture-invite-token"}
+    mcp = FastMCP("mealie-token-gate-test")
+    register_method_tools(mcp, ServedTokenTools, lambda: upstream, prefix="mealie")
+    async with Client(mcp) as served:
+        unapproved = await served.call_tool(
+            "mealie_generate_token", {"data": {"email": EMAIL, "expiresIn": 3600}}
+        )
+        assert unapproved.data["cancelled"] is True
+        assert upstream.generate_token.called is False
+
+        unapproved_invite = await served.call_tool(
+            "mealie_create_invite_token", {"data": {"email": EMAIL, "role": 1}}
+        )
+        assert unapproved_invite.data["cancelled"] is True
+        assert upstream.create_invite_token.called is False
+
+        approved = await served.call_tool(
+            "mealie_generate_token",
+            {"data": {"email": EMAIL, "expiresIn": 3600}, "confirm": True},
+        )
+        assert upstream.generate_token.called is True
+        assert approved.data["token"] == "fixture-reset-token"
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024
+def test_the_served_lifecycle_tools_carry_their_declared_effects():
+    """The effect table of every lifecycle tool this lane serves, checked on
+    the real served surface built offline: each write is gated destructive
+    by its explicit declaration, never by the SDK's name or verb tokens,
+    and the read stays a read. The table is keyed by served name, so a
+    lifecycle tool that loses its declaration fails here."""
+    from scion_sdk.connector import build_server
+    from scion_sdk.mcp.destructive import is_declared_destructive
+
+    effects = {
+        "mealie_find_user": "read",
+        "mealie_ensure_user": "write",
+        "mealie_remove_user": "write",
+        "mealie_generate_token": "write",
+        "mealie_create_invite_token": "write",
+    }
+    methods = {
+        "mealie_find_user": Api.find_user,
+        "mealie_ensure_user": Api.ensure_user,
+        "mealie_remove_user": Api.remove_user,
+        "mealie_generate_token": Api.generate_token,
+        "mealie_create_invite_token": Api.create_invite_token,
+    }
+
+    async def listed():
+        _, mcp = build_server(
+            "mealie_mcp",
+            command_args=["--transport", "stdio", "--auth-type", "none"],
+        )
+        return {tool.name: tool for tool in await mcp.list_tools()}
+
+    served = asyncio.run(listed())
+    for name, effect in sorted(effects.items()):
+        assert name in served
+        annotations = served[name].annotations
+        if effect == "write":
+            assert annotations.destructive_hint is True
+            assert annotations.read_only_hint is False
+            assert is_declared_destructive(methods[name]) is True
+        else:
+            assert annotations.read_only_hint is True
+            assert annotations.destructive_hint is False

@@ -65,7 +65,7 @@ Each workflow is a tool-use contract in the connector ontology. Run the steps in
 
 1. `mealie_get_token` (`data`) - Get token.
 2. `mealie_forgot_password` (`accept_language`, `data`) - Run forgot password.
-3. `mealie_generate_token` (`accept_language`, `data`) - Run generate token.
+3. `mealie_generate_token` (`accept_language`, `confirm`, `data`) - Generate a password reset token; the result is sensitive and reaches only the caller of that call. (destructive: ask the operator first)
 4. `mealie_logout` (`accept_language`) - Run logout.
 5. `mealie_oauth_callback` (no parameters) - Run oauth callback.
 6. `mealie_oauth_login` (no parameters) - Run oauth login.

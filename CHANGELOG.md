@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Replaced 246 independent tools with 10 tag-grouped dynamic routers
 - Standardized tool schemas and removed any underscored parameters
+- Declared the destructive effect explicitly on every person-lifecycle write — `mealie_ensure_user`, `mealie_remove_user`, `mealie_generate_token` and `mealie_create_invite_token` — so each is gated by the owner approval until scion-sdk 0.18.1; the served `confirm` argument is only the second layer of that gate.
 
 ### Fixed
 - Pydantic V2 validations and Pytest failures related to missing parameters or schema conflicts

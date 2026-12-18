@@ -474,6 +474,7 @@ CONTRACTS = (
                 "mealie_generate_token",
                 params=(
                     "accept_language",
+                    "confirm",
                     "data",
                 ),
                 result=("result",),
@@ -483,6 +484,10 @@ CONTRACTS = (
                     ),
                     Refusal(
                         "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "CONFIRMATION_REQUIRED",
+                        "the caller has not confirmed the destructive call",
                     ),
                 ),
             ),
@@ -2260,6 +2265,7 @@ CONTRACTS = (
                 "mealie_create_invite_token",
                 params=(
                     "accept_language",
+                    "confirm",
                     "data",
                 ),
                 result=("result",),
@@ -2269,6 +2275,10 @@ CONTRACTS = (
                     ),
                     Refusal(
                         "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                    Refusal(
+                        "CONFIRMATION_REQUIRED",
+                        "the caller has not confirmed the destructive call",
                     ),
                 ),
             ),

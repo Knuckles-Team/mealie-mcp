@@ -5,13 +5,20 @@
 # composite below composes them into one served tool (spec rows
 # CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021 to R024).
 # ============================================================================
+import secrets
 from collections.abc import Mapping
 from typing import Any
 
 from scion_sdk.exceptions import RefusalError
+from scion_sdk.mcp.destructive import destructive_operation
 
 from mealie_mcp.api.api_client_base import BaseApiClient
-from mealie_mcp.person_models import UserAccount, UserFound
+from mealie_mcp.person_models import UserAccount, UserEnsured, UserFound
+
+#: The authentication methods ``mealie_ensure_user`` accepts, mapped to the
+#: upstream auth-method values: ``oidc`` is the identity-provider sign-in and
+#: ``local`` is the service's own password sign-in.
+_AUTH_METHODS: dict[str, str] = {"oidc": "OIDC", "local": "Mealie"}
 
 #: The user record field each lookup argument matches against.
 _LOOKUP_FIELDS: dict[str, str] = {"email": "email", "username": "username"}
@@ -61,6 +68,33 @@ def _user_account(record: Mapping[str, Any]) -> UserAccount:
         household=str(household) if household else None,
         is_administrator=bool(record.get("admin")),
         auth_method=str(auth_method) if auth_method else None,
+    )
+
+
+def _named_records(page: Any) -> list[str]:
+    """The canonical names of one admin list page, matched by name or slug."""
+    items = page.get("items") if isinstance(page, dict) else None
+    names = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        slug = str(item.get("slug") or "").strip()
+        if name or slug:
+            names.append(name or slug)
+    return names
+
+
+def _resolve_name(names: list[str], wanted: str, refusal: str, plural: str) -> str:
+    """The canonical name of ``wanted`` among ``names``, or a typed refusal."""
+    want = str(wanted).strip().casefold()
+    for name in names:
+        if name.casefold() == want:
+            return name
+    raise RefusalError(
+        refusal,
+        f"the {plural[:-1]} '{wanted}' does not exist; the ensure tool never "
+        f"creates {plural}",
     )
 
 
@@ -432,3 +466,111 @@ class Api(BaseApiClient):
         if not matches:
             return UserFound(found=False)
         return UserFound(found=True, user=_user_account(matches[0]))
+
+    @destructive_operation
+    def ensure_user(
+        self,
+        *,
+        username: str,
+        email: str,
+        full_name: str,
+        group: str,
+        household: str,
+        auth_method: str = "oidc",
+    ) -> UserEnsured:
+        """Ensure a user exists in a named group and household.
+
+        A user found by e-mail in the group and household reports
+        ``unchanged``. Otherwise it creates the user with the given
+        authentication method (``oidc`` or ``local``), no administrator flag
+        and every advanced permission off, and a random password that the
+        connector generates, never returns, never logs and discards; the only
+        ways in are the identity provider the user is attached to by e-mail,
+        or a reset link from ``mealie_generate_token``. A group or household
+        that does not exist is refused, never created.
+        """
+        if auth_method not in _AUTH_METHODS:
+            raise RefusalError(
+                "INVALID_INPUT",
+                "the auth method is oidc or local; an unknown method is "
+                "refused before any request",
+            )
+        for name, value in (
+            ("username", username),
+            ("email", email),
+            ("full_name", full_name),
+            ("group", group),
+            ("household", household),
+        ):
+            if not str(value or "").strip():
+                raise RefusalError("INVALID_INPUT", f"{name} must not be empty")
+        email_key = str(email).strip().casefold()
+        matches = self._admin_users_matching("email", email_key)
+        if matches:
+            found = matches[0]
+            if bool(found.get("admin")):
+                raise RefusalError(
+                    "ADMIN_NOT_ALLOWED",
+                    "the user found by e-mail is an administrator; the ensure "
+                    "tool never manages an administrator",
+                )
+            if (
+                str(found.get("group") or "").strip().casefold()
+                == str(group).strip().casefold()
+                and str(found.get("household") or "").strip().casefold()
+                == str(household).strip().casefold()
+            ):
+                return UserEnsured(status="unchanged", user=_user_account(found))
+            raise RefusalError(
+                "INVALID_INPUT",
+                "the e-mail is already attached to a user in another group or "
+                "household; the tool moves no user and creates no duplicate",
+            )
+        groups = _named_records(self.get_admin_groups())
+        group_name = _resolve_name(groups, group, "GROUP_NOT_FOUND", "groups")
+        households = _named_records(self.get_admin_households())
+        household_name = _resolve_name(
+            households, household, "HOUSEHOLD_NOT_FOUND", "households"
+        )
+        # The generated password lives in this frame and the request body
+        # only; it is never an argument, a result, a log line or an audit
+        # record, and the frame discards it when the call returns.
+        password = secrets.token_urlsafe(32)
+        body = {
+            "username": username,
+            "email": email,
+            "fullName": full_name,
+            "password": password,
+            "authMethod": _AUTH_METHODS[auth_method],
+            "admin": False,
+            "advanced": False,
+            "canInvite": False,
+            "canManage": False,
+            "canManageHousehold": False,
+            "canOrganize": False,
+            "group": group_name,
+            "household": household_name,
+        }
+        try:
+            created = self.post_admin_users(data=body)
+        except Exception as exc:
+            if "API error: 409" not in str(exc):
+                raise
+            # The create lost a race to the same e-mail: re-read and report.
+            raced = self._admin_users_matching("email", email_key)
+            if not raced:
+                raise
+            return UserEnsured(status="unchanged", user=_user_account(raced[0]))
+        user = (
+            _user_account(created)
+            if isinstance(created, dict)
+            else UserAccount(
+                username=username,
+                full_name=full_name,
+                group=group_name,
+                household=household_name,
+                is_administrator=False,
+                auth_method=_AUTH_METHODS[auth_method],
+            )
+        )
+        return UserEnsured(status="created", user=user)

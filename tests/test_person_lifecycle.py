@@ -8,11 +8,14 @@ service and no fixture carries a real credential.
 """
 
 import json
+import logging
 from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
+from fastmcp import Client, FastMCP
 from scion_sdk.exceptions import RefusalError
+from scion_sdk.mcp.method_tools import register_method_tools
 
 from mealie_mcp.api_client import Api
 
@@ -156,3 +159,167 @@ def test_find_user_is_exact_and_names_group_and_household(client, server):
         client.find_user(email=EMAIL, username="person-one")
     assert refused.value.reason == "INVALID_INPUT"
     assert len(server.requests) == before
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022
+def test_ensure_user_creates_once_without_administrator_or_exposed_password(
+    client, server, caplog
+):
+    """The recorded create request carries the named group and household,
+    no administrator flag and a generated password that no result, log or
+    audit record holds; a repeat reports ``unchanged`` and sends no write."""
+    caplog.set_level(logging.DEBUG)
+    server.queue(200, json.dumps({"items": []}).encode())
+    server.queue(
+        200,
+        json.dumps({"items": [{"name": "Group One", "slug": "group-one"}]}).encode(),
+    )
+    server.queue(
+        200,
+        json.dumps(
+            {"items": [{"name": "Household One", "slug": "household-one"}]}
+        ).encode(),
+    )
+    server.queue(200, json.dumps(_user_record()).encode())
+    result = client.ensure_user(
+        username="person-one",
+        email=EMAIL,
+        full_name="Person One",
+        group="Group One",
+        household="Household One",
+        auth_method="oidc",
+    )
+    assert result.status == "created"
+    assert result.user.username == "person-one"
+    assert result.user.group == "Group One"
+    assert result.user.household == "Household One"
+    assert result.user.is_administrator is False
+    assert result.user.auth_method == "OIDC"
+
+    posted = [recorded for recorded in server.requests if recorded[0] == "POST"]
+    assert len(posted) == 1
+    body = posted[0][2]["json"]
+    password = body["password"]
+    assert len(password) >= 20
+    assert body["username"] == "person-one"
+    assert body["email"] == EMAIL
+    assert body["fullName"] == "Person One"
+    assert body["authMethod"] == "OIDC"
+    assert body["admin"] is False
+    assert body["advanced"] is False
+    assert body["canInvite"] is False
+    assert body["canManage"] is False
+    assert body["canManageHousehold"] is False
+    assert body["canOrganize"] is False
+    assert body["group"] == "Group One"
+    assert body["household"] == "Household One"
+
+    dumped = result.model_dump_json()
+    assert password not in dumped
+    assert "password" not in dumped
+    assert password not in caplog.text
+    for _method, url, kwargs in server.requests:
+        assert password not in url
+        assert password not in json.dumps(kwargs.get("params") or {})
+        assert password not in json.dumps(kwargs.get("headers") or {})
+
+    server.queue(200, json.dumps({"items": [_user_record()]}).encode())
+    writes_before = len(server.writes)
+    second = client.ensure_user(
+        username="person-one",
+        email=EMAIL,
+        full_name="Person One",
+        group="Group One",
+        household="Household One",
+    )
+    assert second.status == "unchanged"
+    assert len(server.writes) == writes_before
+
+    requests_before = len(server.requests)
+    with pytest.raises(RefusalError) as refused:
+        client.ensure_user(
+            username="person-one",
+            email=EMAIL,
+            full_name="Person One",
+            group="Group One",
+            household="Household One",
+            auth_method="saml",
+        )
+    assert refused.value.reason == "INVALID_INPUT"
+    assert len(server.requests) == requests_before
+
+    server.queue(200, json.dumps({"items": [_user_record(admin=True)]}).encode())
+    with pytest.raises(RefusalError) as refused:
+        client.ensure_user(
+            username="person-one",
+            email=EMAIL,
+            full_name="Person One",
+            group="Group One",
+            household="Household One",
+        )
+    assert refused.value.reason == "ADMIN_NOT_ALLOWED"
+
+    server.queue(200, json.dumps({"items": []}).encode())
+    server.queue(
+        200,
+        json.dumps({"items": [{"name": "Group One", "slug": "group-one"}]}).encode(),
+    )
+    with pytest.raises(RefusalError) as refused:
+        client.ensure_user(
+            username="person-one",
+            email=EMAIL,
+            full_name="Person One",
+            group="Group Ghost",
+            household="Household One",
+        )
+    assert refused.value.reason == "GROUP_NOT_FOUND"
+    assert len(server.writes) == writes_before
+
+
+class ServedLifecycle:
+    """The lifecycle methods as the served surface carries them."""
+
+    find_user = Api.find_user
+    ensure_user = Api.ensure_user
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022
+async def test_unapproved_ensure_user_changes_nothing():
+    """The served write tool asks first: an unapproved call is refused and
+    changes nothing upstream, while an approved call and the read proceed."""
+    upstream = MagicMock()
+    upstream.ensure_user.return_value = {"status": "created"}
+    upstream.find_user.return_value = {"found": True}
+    mcp = FastMCP("mealie-lifecycle-test")
+    register_method_tools(mcp, ServedLifecycle, lambda: upstream, prefix="mealie")
+    async with Client(mcp) as served:
+        unapproved = await served.call_tool(
+            "mealie_ensure_user",
+            {
+                "username": "person-one",
+                "email": EMAIL,
+                "full_name": "Person One",
+                "group": "Group One",
+                "household": "Household One",
+            },
+        )
+        assert unapproved.data["cancelled"] is True
+        assert upstream.ensure_user.called is False
+
+        approved = await served.call_tool(
+            "mealie_ensure_user",
+            {
+                "username": "person-one",
+                "email": EMAIL,
+                "full_name": "Person One",
+                "group": "Group One",
+                "household": "Household One",
+                "confirm": True,
+            },
+        )
+        assert upstream.ensure_user.called is True
+        assert approved.data["status"] == "created"
+
+        read = await served.call_tool("mealie_find_user", {"email": EMAIL})
+        assert upstream.find_user.called is True
+        assert read.data["found"] is True

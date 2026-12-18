@@ -88,3 +88,14 @@ class UserFound(SecretSafeModel):
 
     found: bool = Field(default=False, description="Whether a user matched.")
     user: UserAccount | None = Field(default=None, description="The matched user.")
+
+
+class UserEnsured(SecretSafeModel):
+    """The answer of one ensure-user call.
+
+    ``status`` is ``created`` when the call created the user and ``unchanged``
+    when the user already existed in the named group and household.
+    """
+
+    status: str = Field(default="", description="created or unchanged.")
+    user: UserAccount | None = Field(default=None, description="The user.")

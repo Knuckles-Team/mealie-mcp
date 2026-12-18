@@ -312,6 +312,48 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
+                "mealie_ensure_user",
+                params=(
+                    "auth_method",
+                    "confirm",
+                    "email",
+                    "full_name",
+                    "group",
+                    "household",
+                    "username",
+                ),
+                result=(
+                    "status",
+                    "user",
+                ),
+                refusals=(
+                    Refusal(
+                        "INVALID_INPUT",
+                        "a required argument is empty, the auth method is unknown, or the e-mail is attached to a user in another group or household",
+                    ),
+                    Refusal(
+                        "ADMIN_NOT_ALLOWED",
+                        "the user found by e-mail is an administrator and the ensure tool never manages an administrator",
+                    ),
+                    Refusal(
+                        "GROUP_NOT_FOUND",
+                        "the named group does not exist and is never created",
+                    ),
+                    Refusal(
+                        "HOUSEHOLD_NOT_FOUND",
+                        "the named household does not exist and is never created",
+                    ),
+                    Refusal(
+                        "USER_LOOKUP_AMBIGUOUS",
+                        "more than one user matches the e-mail",
+                    ),
+                    Refusal(
+                        "CONFIRMATION_REQUIRED",
+                        "the caller has not confirmed the destructive call",
+                    ),
+                ),
+            ),
+            ToolStep(
                 "mealie_post_admin_users",
                 params=(
                     "accept_language",
@@ -4418,6 +4460,7 @@ LINKS = (
         "mealie-manage-admin-user",
         tools=(
             "mealie_delete_admin_users_item_id",
+            "mealie_ensure_user",
             "mealie_find_user",
             "mealie_get_admin_users",
             "mealie_get_admin_users_item_id",

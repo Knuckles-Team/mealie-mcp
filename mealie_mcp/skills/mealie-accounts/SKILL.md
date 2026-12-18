@@ -55,9 +55,10 @@ Each workflow is a tool-use contract in the connector ontology. Run the steps in
 1. `mealie_get_admin_users` (`accept_language`, `order_by`, `order_by_null_position`, `order_direction`, `page`, `pagination_seed`, `per_page`, `query_filter`) - Get admin users.
 2. `mealie_get_admin_users_item_id` (`accept_language`, `item_id`) - Get admin users item id.
 3. `mealie_find_user` (`email`, `username`) - Find one user by e-mail or user name; returns at most one user with the group and household names, and never a password hash or token.
-4. `mealie_post_admin_users` (`accept_language`, `data`) - Post admin users.
-5. `mealie_put_admin_users_item_id` (`accept_language`, `data`, `item_id`) - Put admin users item id.
-6. `mealie_delete_admin_users_item_id` (`accept_language`, `confirm`, `item_id`) - Delete admin users item id. (destructive: ask the operator first)
+4. `mealie_ensure_user` (`auth_method`, `confirm`, `email`, `full_name`, `group`, `household`, `username`) - Ensure a user exists in a named group and household; a generated password is never returned, logged or stored, and an unknown group or household is refused. (destructive: ask the operator first)
+5. `mealie_post_admin_users` (`accept_language`, `data`) - Post admin users.
+6. `mealie_put_admin_users_item_id` (`accept_language`, `data`, `item_id`) - Put admin users item id.
+7. `mealie_delete_admin_users_item_id` (`accept_language`, `confirm`, `item_id`) - Delete admin users item id. (destructive: ask the operator first)
 
 ### `mealie-manage-auth`
 

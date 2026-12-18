@@ -432,3 +432,97 @@ def test_token_results_are_sensitive_and_never_recorded(client, server, caplog):
         assert tool.meta["returnsSecret"] is True
         assert tool.meta["secretFields"] == ["token"]
         assert "token" in tool.output_schema["properties"]
+
+
+class ServedRemoval:
+    """The removal method as the served surface carries it."""
+
+    remove_user = Api.remove_user
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024
+def test_remove_user_refuses_administrator_and_keeps_household_data(client, server):
+    """Removing an administrator refuses ``ADMIN_REMOVAL_REFUSED``; removing
+    a user sends one delete and reports its household; a repeat reports
+    ``unchanged``. The household's own records are never touched: the only
+    DELETE the removal issues names the user account, so the household's
+    recipes, meal plans and lists stay."""
+    caller = {"id": "99999999-9999-9999-9999-999999999999", "username": "caller-one"}
+
+    # An administrator is refused, and the refusal sends no delete.
+    server.queue(200, json.dumps(_user_record(admin=True)).encode())
+    server.queue(200, json.dumps(caller).encode())
+    with pytest.raises(RefusalError) as refused:
+        client.remove_user(user_id=USER_ID)
+    assert refused.value.reason == "ADMIN_REMOVAL_REFUSED"
+    assert server.writes == []
+
+    # The caller's own account is refused too.
+    server.queue(200, json.dumps(_user_record()).encode())
+    server.queue(200, json.dumps({"id": USER_ID, "username": "person-one"}).encode())
+    with pytest.raises(RefusalError) as refused:
+        client.remove_user(user_id=USER_ID)
+    assert refused.value.reason == "ADMIN_REMOVAL_REFUSED"
+    assert server.writes == []
+
+    # An empty id and an id that names no user refuse before any request.
+    requests_before = len(server.requests)
+    with pytest.raises(RefusalError) as refused:
+        client.remove_user(user_id="   ")
+    assert refused.value.reason == "INVALID_INPUT"
+    with pytest.raises(RefusalError) as refused:
+        client.remove_user(user_id="not-a-user-id")
+    assert refused.value.reason == "USER_NOT_FOUND"
+    assert len(server.requests) == requests_before
+
+    # The removal itself: one delete, the household reported, and nothing
+    # else upstream touched.
+    server.queue(200, json.dumps(_user_record()).encode())
+    server.queue(200, json.dumps(caller).encode())
+    server.queue(204, b"")
+    result = client.remove_user(user_id=USER_ID)
+    assert result.status == "removed"
+    assert result.user_id == USER_ID
+    assert result.username == "person-one"
+    assert result.household == "Household One"
+    deletes = [recorded for recorded in server.requests if recorded[0] == "DELETE"]
+    assert len(deletes) == 1
+    assert (
+        deletes[0][1]
+        == f"https://service.example.invalid/api/admin/users/{USER_ID}"
+    )
+    for _method, url, _kwargs in server.requests:
+        assert url in (
+            f"https://service.example.invalid/api/admin/users/{USER_ID}",
+            "https://service.example.invalid/api/users/self",
+        )
+
+    # A repeat reports unchanged and sends no delete.
+    writes_before = len(server.writes)
+    server.queue(404, b"{}")
+    repeat = client.remove_user(user_id=USER_ID)
+    assert repeat.status == "unchanged"
+    assert len(server.writes) == writes_before
+
+
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024
+async def test_unapproved_remove_user_changes_nothing():
+    """The served destructive tool asks first: an unapproved call is refused
+    and changes nothing upstream, while the approved call removes."""
+    upstream = MagicMock()
+    upstream.remove_user.return_value = {"status": "removed"}
+    mcp = FastMCP("mealie-removal-test")
+    register_method_tools(mcp, ServedRemoval, lambda: upstream, prefix="mealie")
+    async with Client(mcp) as served:
+        unapproved = await served.call_tool(
+            "mealie_remove_user", {"user_id": USER_ID}
+        )
+        assert unapproved.data["cancelled"] is True
+        assert upstream.remove_user.called is False
+
+        approved = await served.call_tool(
+            "mealie_remove_user",
+            {"user_id": USER_ID, "confirm": True},
+        )
+        assert upstream.remove_user.called is True
+        assert approved.data["status"] == "removed"

@@ -407,6 +407,37 @@ CONTRACTS = (
                     ),
                 ),
             ),
+            ToolStep(
+                "mealie_remove_user",
+                params=(
+                    "confirm",
+                    "user_id",
+                ),
+                result=(
+                    "status",
+                    "user_id",
+                    "username",
+                    "household",
+                ),
+                refusals=(
+                    Refusal(
+                        "INVALID_INPUT",
+                        "the user id is empty",
+                    ),
+                    Refusal(
+                        "USER_NOT_FOUND",
+                        "the user id does not name a user",
+                    ),
+                    Refusal(
+                        "ADMIN_REMOVAL_REFUSED",
+                        "an administrator and the caller's own account are never removed",
+                    ),
+                    Refusal(
+                        "CONFIRMATION_REQUIRED",
+                        "the caller has not confirmed the destructive call",
+                    ),
+                ),
+            ),
         ),
     ),
     ToolUseContract(
@@ -4466,6 +4497,7 @@ LINKS = (
             "mealie_get_admin_users_item_id",
             "mealie_post_admin_users",
             "mealie_put_admin_users_item_id",
+            "mealie_remove_user",
         ),
         prompts=(
             "culinary_specialist",

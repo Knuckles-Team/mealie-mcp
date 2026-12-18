@@ -7,6 +7,7 @@
 # tool (spec rows CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021 to R024).
 # ============================================================================
 import secrets
+import uuid
 from collections.abc import Mapping
 from typing import Any
 
@@ -14,7 +15,7 @@ from scion_sdk.exceptions import RefusalError
 from scion_sdk.mcp.destructive import destructive_operation
 
 from mealie_mcp.api.api_client_base import BaseApiClient
-from mealie_mcp.person_models import UserAccount, UserEnsured, UserFound
+from mealie_mcp.person_models import UserAccount, UserEnsured, UserFound, UserRemoved
 from mealie_mcp.person_tools import record_token_issuance
 
 #: The authentication methods ``mealie_ensure_user`` accepts, mapped to the
@@ -580,3 +581,72 @@ class Api(BaseApiClient):
             )
         )
         return UserEnsured(status="created", user=user)
+
+    # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024 — the declared effect
+    # (destructive) is the owner-approval gate until scion-sdk 0.18.1
+    # replaces destructive_operation with approval_required; the served
+    # ``confirm`` argument is only the second layer of that gate, never
+    # its source.
+    @destructive_operation
+    def remove_user(self, *, user_id: str) -> UserRemoved:
+        """Remove a user, the only change that ends a person's access.
+
+        The upstream has no disabled state for a user, so removing the
+        account is the only way to end access. The tool refuses an
+        administrator and the caller's own account, reports the household
+        the user belonged to, and removes the account. Recipes, meal plans
+        and lists belong to the household, so they stay; the user's own
+        favourites and ratings go. A removed user reports ``unchanged`` on
+        a repeat. The served ``confirm`` argument is the second layer of
+        the owner-approval gate declared above, never its source.
+        """
+        wanted = str(user_id or "").strip()
+        if not wanted:
+            raise RefusalError("INVALID_INPUT", "user_id must not be empty")
+        try:
+            uuid.UUID(wanted)
+        except ValueError:
+            # Mealie names a user by a UUID; an id that is not one names no
+            # user, and checking here keeps a malformed id from being
+            # reported as an unchanged account by the idempotent path below.
+            raise RefusalError(
+                "USER_NOT_FOUND", f"the user '{wanted}' does not exist"
+            ) from None
+        try:
+            record = self.get_admin_users_item_id(item_id=wanted)
+        except Exception as exc:
+            if "API error: 404" not in str(exc):
+                raise
+            # The account no longer exists: a repeat removal and a removal
+            # raced by another caller both land here and report unchanged.
+            return UserRemoved(status="unchanged", user_id=wanted)
+        if not isinstance(record, dict):
+            raise RefusalError("USER_NOT_FOUND", f"the user '{wanted}' does not exist")
+        caller = self.get_logged_in_user()
+        caller_id = str(caller.get("id") or "") if isinstance(caller, dict) else ""
+        if caller_id and caller_id == wanted:
+            raise RefusalError(
+                "ADMIN_REMOVAL_REFUSED",
+                "the caller cannot remove their own account",
+            )
+        if bool(record.get("admin")):
+            raise RefusalError(
+                "ADMIN_REMOVAL_REFUSED",
+                "removing an administrator is refused; demotion or the "
+                "identity-provider membership ends an administrator first",
+            )
+        household = record.get("household")
+        username = record.get("username")
+        try:
+            self.delete_admin_users_item_id(item_id=wanted)
+        except Exception as exc:
+            if "API error: 404" not in str(exc):
+                raise
+            # The removal raced another caller that removed it first.
+            return UserRemoved(status="unchanged", user_id=wanted)
+        return UserRemoved(
+            status="removed",
+            user_id=wanted,
+            username=str(username) if username else None,
+            household=str(household) if household else None,
+        )

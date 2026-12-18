@@ -59,6 +59,7 @@ Each workflow is a tool-use contract in the connector ontology. Run the steps in
 5. `mealie_post_admin_users` (`accept_language`, `data`) - Post admin users.
 6. `mealie_put_admin_users_item_id` (`accept_language`, `data`, `item_id`) - Put admin users item id.
 7. `mealie_delete_admin_users_item_id` (`accept_language`, `confirm`, `item_id`) - Delete admin users item id. (destructive: ask the operator first)
+8. `mealie_remove_user` (`confirm`, `user_id`) - Remove a user, the only change that ends access: refuses an administrator and the caller's own account, reports the household the user belonged to, and leaves the household's recipes, meal plans and lists behind; a repeat reports unchanged. (destructive: ask the operator first)
 
 ### `mealie-manage-auth`
 

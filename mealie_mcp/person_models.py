@@ -99,3 +99,20 @@ class UserEnsured(SecretSafeModel):
 
     status: str = Field(default="", description="created or unchanged.")
     user: UserAccount | None = Field(default=None, description="The user.")
+
+
+class UserRemoved(SecretSafeModel):
+    """The answer of one remove-user call.
+
+    ``status`` is ``removed`` when the call removed the account and
+    ``unchanged`` when the account no longer existed. ``household`` names the
+    household the user belonged to; the household's recipes, meal plans and
+    lists stay behind.
+    """
+
+    status: str = Field(default="", description="removed or unchanged.")
+    user_id: str | None = Field(default=None, description="The removed user id.")
+    username: str | None = Field(default=None, description="The removed user name.")
+    household: str | None = Field(
+        default=None, description="The household the user belonged to."
+    )

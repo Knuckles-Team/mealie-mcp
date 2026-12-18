@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Person account lifecycle: `mealie_find_user` finds one user by e-mail or user name with the group and household names, and returns no password hash or token.
 - Person account lifecycle: `mealie_ensure_user` creates a user in a named group and household with no administrator flag, every advanced permission off and a generated password that is never returned, logged or stored; a repeat reports unchanged and sends no write.
 - Person account lifecycle: `mealie_generate_token` and `mealie_create_invite_token` mark their token result sensitive, so it reaches only the caller and is recorded as its length and digest only; the connector audits each issuance by length and a short digest, never the value.
+- Person account lifecycle: `mealie_remove_user` removes a user, the only change that ends a person's access; it refuses an administrator and the caller's own account, reports the household the user belonged to, leaves the household's recipes, meal plans and lists behind, and a removed user reports unchanged on a repeat.
 
 ### Changed
 - Replaced 246 independent tools with 10 tag-grouped dynamic routers

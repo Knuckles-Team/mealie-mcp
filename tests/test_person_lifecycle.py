@@ -569,46 +569,325 @@ async def test_unapproved_token_calls_change_nothing():
         assert approved.data["token"] == "fixture-reset-token"
 
 
-# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024
+# spec: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024, CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025
 def test_the_served_lifecycle_tools_carry_their_declared_effects():
-    """The effect table of every lifecycle tool this lane serves, checked on
-    the real served surface built offline: each write is gated destructive
-    by its explicit declaration, never by the SDK's name or verb tokens,
-    and the read stays a read. The table is keyed by served name, so a
-    lifecycle tool that loses its declaration fails here."""
+    """The effect table of the whole served surface, checked on the real
+    served surface built offline: every write is served destructive by its
+    explicit declaration — the one mechanism in mealie_mcp.tool_effects and
+    the declarations at their sources — never by the SDK's name or verb
+    tokens alone, and every read is served read-only. The table is keyed by
+    served name over every served tool, so a tool that loses its
+    declaration, a regenerated client that drops a write, or a new tool
+    without a declared effect fails here; the two configuration reads also
+    serve their closed models."""
     from scion_sdk.connector import build_server
+    from scion_sdk.mcp._tool_surface_base import registered_tools
     from scion_sdk.mcp.destructive import is_declared_destructive
 
+    from mealie_mcp.config_models import (
+        AppConfigurationStatus,
+        EmailConfigurationReadiness,
+    )
+    from mealie_mcp.tool_effects import API_METHODS
+
+    # The independent second source: every served tool and the effect it
+    # must serve, keyed by served name. It equals the served surface set
+    # exactly, so a tool appears, disappears or changes effect loudly.
     effects = {
-        "mealie_find_user": "read",
-        "mealie_ensure_user": "write",
-        "mealie_remove_user": "write",
-        "mealie_generate_token": "write",
+        "mealie_add_favorite": "write",
+        "mealie_add_recipe_ingredients_to_list": "write",
+        "mealie_add_single_recipe_ingredients_to_list": "write",
+        "mealie_bulk_categorize_recipes": "write",
+        "mealie_bulk_delete_recipes": "write",
+        "mealie_bulk_export_recipes": "write",
+        "mealie_bulk_settings_recipes": "write",
+        "mealie_bulk_tag_recipes": "write",
+        "mealie_check_app_config": "read",
+        "mealie_check_email_config": "read",
+        "mealie_clean_images": "write",
+        "mealie_clean_recipe_folders": "write",
+        "mealie_clean_temp": "write",
+        "mealie_create": "write",
         "mealie_create_invite_token": "write",
-    }
-    methods = {
-        "mealie_find_user": Api.find_user,
-        "mealie_ensure_user": Api.ensure_user,
-        "mealie_remove_user": Api.remove_user,
-        "mealie_generate_token": Api.generate_token,
-        "mealie_create_invite_token": Api.create_invite_token,
-    }
+        "mealie_create_random_meal": "write",
+        "mealie_create_recipe_from_html_or_json": "write",
+        "mealie_create_recipe_from_image": "write",
+        "mealie_create_recipe_from_zip": "write",
+        "mealie_debug_openai": "write",
+        "mealie_delete": "write",
+        "mealie_delete_admin_backups_file_name": "write",
+        "mealie_delete_admin_groups_item_id": "write",
+        "mealie_delete_admin_households_item_id": "write",
+        "mealie_delete_admin_users_item_id": "write",
+        "mealie_delete_foods_item_id": "write",
+        "mealie_delete_groups_labels_item_id": "write",
+        "mealie_delete_groups_reports_item_id": "write",
+        "mealie_delete_households_cookbooks_item_id": "write",
+        "mealie_delete_households_events_notifications_item_id": "write",
+        "mealie_delete_households_mealplans_item_id": "write",
+        "mealie_delete_households_mealplans_rules_item_id": "write",
+        "mealie_delete_households_recipe_actions_item_id": "write",
+        "mealie_delete_households_shopping_items": "write",
+        "mealie_delete_households_shopping_items_item_id": "write",
+        "mealie_delete_households_shopping_lists_item_id": "write",
+        "mealie_delete_households_webhooks_item_id": "write",
+        "mealie_delete_organizers_categories_item_id": "write",
+        "mealie_delete_organizers_tools_item_id": "write",
+        "mealie_delete_recipe_image": "write",
+        "mealie_delete_recipe_tag": "write",
+        "mealie_delete_recipes_slug": "write",
+        "mealie_delete_recipes_timeline_events_item_id": "write",
+        "mealie_delete_shared_recipes_item_id": "write",
+        "mealie_delete_units_item_id": "write",
+        "mealie_download_file": "read",
+        "mealie_duplicate_one": "write",
+        "mealie_email_invitation": "write",
+        "mealie_ensure_user": "write",
+        "mealie_find_user": "read",
+        "mealie_forgot_password": "write",
+        "mealie_generate_token": "write",
+        "mealie_get_admin_backups": "read",
+        "mealie_get_admin_backups_file_name": "read",
+        "mealie_get_admin_groups": "read",
+        "mealie_get_admin_groups_item_id": "read",
+        "mealie_get_admin_households": "read",
+        "mealie_get_admin_households_item_id": "read",
+        "mealie_get_admin_users": "read",
+        "mealie_get_admin_users_item_id": "read",
+        "mealie_get_all_empty": "read",
+        "mealie_get_all_households": "read",
+        "mealie_get_app_info": "read",
+        "mealie_get_app_statistics": "read",
+        "mealie_get_app_theme": "read",
+        "mealie_get_comments": "read",
+        "mealie_get_comments_item_id": "read",
+        "mealie_get_empty_tags": "read",
+        "mealie_get_explore_groups_group_slug_cookbooks": "read",
+        "mealie_get_explore_groups_group_slug_cookbooks_item_id": "read",
+        "mealie_get_explore_groups_group_slug_foods": "read",
+        "mealie_get_explore_groups_group_slug_foods_item_id": "read",
+        "mealie_get_explore_groups_group_slug_households": "read",
+        "mealie_get_explore_groups_group_slug_organizers_categories": "read",
+        "mealie_get_explore_groups_group_slug_organizers_categories_item_id": "read",
+        "mealie_get_explore_groups_group_slug_organizers_tags": "read",
+        "mealie_get_explore_groups_group_slug_organizers_tags_item_id": "read",
+        "mealie_get_explore_groups_group_slug_organizers_tools": "read",
+        "mealie_get_explore_groups_group_slug_organizers_tools_item_id": "read",
+        "mealie_get_explore_groups_group_slug_recipes": "read",
+        "mealie_get_explore_groups_group_slug_recipes_suggestions": "read",
+        "mealie_get_exported_data": "read",
+        "mealie_get_exported_data_token": "write",
+        "mealie_get_favorites": "read",
+        "mealie_get_foods": "read",
+        "mealie_get_foods_item_id": "read",
+        "mealie_get_group_member": "read",
+        "mealie_get_group_members": "read",
+        "mealie_get_group_preferences": "read",
+        "mealie_get_groups_labels": "read",
+        "mealie_get_groups_labels_item_id": "read",
+        "mealie_get_groups_reports": "read",
+        "mealie_get_groups_reports_item_id": "read",
+        "mealie_get_household": "read",
+        "mealie_get_household_members": "read",
+        "mealie_get_household_preferences": "read",
+        "mealie_get_household_recipe": "read",
+        "mealie_get_households_cookbooks": "read",
+        "mealie_get_households_cookbooks_item_id": "read",
+        "mealie_get_households_events_notifications": "read",
+        "mealie_get_households_events_notifications_item_id": "read",
+        "mealie_get_households_mealplans": "read",
+        "mealie_get_households_mealplans_item_id": "read",
+        "mealie_get_households_mealplans_rules": "read",
+        "mealie_get_households_mealplans_rules_item_id": "read",
+        "mealie_get_households_recipe_actions": "read",
+        "mealie_get_households_recipe_actions_item_id": "read",
+        "mealie_get_households_shopping_items": "read",
+        "mealie_get_households_shopping_items_item_id": "read",
+        "mealie_get_households_shopping_lists": "read",
+        "mealie_get_households_shopping_lists_item_id": "read",
+        "mealie_get_households_webhooks": "read",
+        "mealie_get_households_webhooks_item_id": "read",
+        "mealie_get_invite_tokens": "write",
+        "mealie_get_logged_in_user": "read",
+        "mealie_get_logged_in_user_favorites": "read",
+        "mealie_get_logged_in_user_group": "read",
+        "mealie_get_logged_in_user_household": "read",
+        "mealie_get_logged_in_user_rating_for_recipe": "read",
+        "mealie_get_logged_in_user_ratings": "read",
+        "mealie_get_maintenance_summary": "read",
+        "mealie_get_one_household": "read",
+        "mealie_get_organizers_categories": "read",
+        "mealie_get_organizers_categories_item_id": "read",
+        "mealie_get_organizers_categories_slug_category_slug": "read",
+        "mealie_get_organizers_tags": "read",
+        "mealie_get_organizers_tags_item_id": "read",
+        "mealie_get_organizers_tags_slug_tag_slug": "read",
+        "mealie_get_organizers_tools": "read",
+        "mealie_get_organizers_tools_item_id": "read",
+        "mealie_get_organizers_tools_slug_tool_slug": "read",
+        "mealie_get_ratings": "read",
+        "mealie_get_recipe": "read",
+        "mealie_get_recipe_as_format": "read",
+        "mealie_get_recipe_asset": "read",
+        "mealie_get_recipe_comments": "read",
+        "mealie_get_recipe_formats_and_templates": "read",
+        "mealie_get_recipe_img": "read",
+        "mealie_get_recipe_timeline_event_img": "read",
+        "mealie_get_recipes": "read",
+        "mealie_get_recipes_slug": "read",
+        "mealie_get_recipes_suggestions": "read",
+        "mealie_get_recipes_timeline_events": "read",
+        "mealie_get_recipes_timeline_events_item_id": "read",
+        "mealie_get_shared_recipe": "read",
+        "mealie_get_shared_recipe_as_zip": "read",
+        "mealie_get_shared_recipes": "read",
+        "mealie_get_shared_recipes_item_id": "read",
+        "mealie_get_startup_info": "read",
+        "mealie_get_statistics": "read",
+        "mealie_get_storage": "read",
+        "mealie_get_storage_details": "read",
+        "mealie_get_todays_meals": "read",
+        "mealie_get_token": "write",
+        "mealie_get_units": "read",
+        "mealie_get_units_item_id": "read",
+        "mealie_get_user_image": "read",
+        "mealie_get_validation_text": "read",
+        "mealie_import_one": "write",
+        "mealie_ingest_recipes": "read",
+        "mealie_logout": "write",
+        "mealie_oauth_callback": "write",
+        "mealie_oauth_login": "write",
+        "mealie_parse_ingredient": "write",
+        "mealie_parse_ingredients": "write",
+        "mealie_parse_recipe_url": "write",
+        "mealie_parse_recipe_url_bulk": "write",
+        "mealie_patch_many": "write",
+        "mealie_patch_one": "write",
+        "mealie_post_admin_backups": "write",
+        "mealie_post_admin_groups": "write",
+        "mealie_post_admin_households": "write",
+        "mealie_post_admin_users": "write",
+        "mealie_post_comments": "write",
+        "mealie_post_foods": "write",
+        "mealie_post_groups_labels": "write",
+        "mealie_post_households_cookbooks": "write",
+        "mealie_post_households_events_notifications": "write",
+        "mealie_post_households_mealplans": "write",
+        "mealie_post_households_mealplans_rules": "write",
+        "mealie_post_households_recipe_actions": "write",
+        "mealie_post_households_shopping_items": "write",
+        "mealie_post_households_shopping_items_create_bulk": "write",
+        "mealie_post_households_shopping_lists": "write",
+        "mealie_post_households_webhooks": "write",
+        "mealie_post_organizers_categories": "write",
+        "mealie_post_organizers_tags": "write",
+        "mealie_post_organizers_tools": "write",
+        "mealie_post_parser_ingredient": "write",
+        "mealie_post_recipes": "write",
+        "mealie_post_recipes_timeline_events": "write",
+        "mealie_post_shared_recipes": "write",
+        "mealie_post_units": "write",
+        "mealie_purge_export_data": "write",
+        "mealie_put_admin_groups_item_id": "write",
+        "mealie_put_admin_households_item_id": "write",
+        "mealie_put_admin_users_item_id": "write",
+        "mealie_put_comments_item_id": "write",
+        "mealie_put_foods_item_id": "write",
+        "mealie_put_foods_merge": "write",
+        "mealie_put_groups_labels_item_id": "write",
+        "mealie_put_households_cookbooks": "write",
+        "mealie_put_households_cookbooks_item_id": "write",
+        "mealie_put_households_events_notifications_item_id": "write",
+        "mealie_put_households_mealplans_item_id": "write",
+        "mealie_put_households_mealplans_rules_item_id": "write",
+        "mealie_put_households_recipe_actions_item_id": "write",
+        "mealie_put_households_shopping_items": "write",
+        "mealie_put_households_shopping_items_item_id": "write",
+        "mealie_put_households_shopping_lists_item_id": "write",
+        "mealie_put_households_webhooks_item_id": "write",
+        "mealie_put_organizers_categories_item_id": "write",
+        "mealie_put_organizers_tags_item_id": "write",
+        "mealie_put_organizers_tools_item_id": "write",
+        "mealie_put_recipes": "write",
+        "mealie_put_recipes_slug": "write",
+        "mealie_put_recipes_timeline_events_item_id": "write",
+        "mealie_put_units_item_id": "write",
+        "mealie_put_units_merge": "write",
+        "mealie_recipe_create": "write",
+        "mealie_recipe_food_create": "write",
+        "mealie_recipe_foods": "read",
+        "mealie_recipe_patch": "write",
+        "mealie_recipe_unit_create": "write",
+        "mealie_recipe_units": "read",
+        "mealie_recipe_update": "write",
+        "mealie_refresh_token": "write",
+        "mealie_register_new_user": "write",
+        "mealie_remove_favorite": "write",
+        "mealie_remove_recipe_ingredients_from_list": "write",
+        "mealie_remove_user": "write",
+        "mealie_rerun_webhooks": "write",
+        "mealie_reset_password": "write",
+        "mealie_scrape_image_url": "write",
+        "mealie_seed_foods": "write",
+        "mealie_seed_labels": "write",
+        "mealie_seed_units": "write",
+        "mealie_send_test_email": "write",
+        "mealie_set_member_permissions": "write",
+        "mealie_set_rating": "write",
+        "mealie_start_data_migration": "write",
+        "mealie_test_notification": "write",
+        "mealie_test_one": "write",
+        "mealie_test_parse_recipe_url": "write",
+        "mealie_trigger_action": "write",
+        "mealie_unlock_users": "write",
+        "mealie_update_event_image": "write",
+        "mealie_update_group_preferences": "write",
+        "mealie_update_household_preferences": "write",
+        "mealie_update_label_settings": "write",
+        "mealie_update_last_made": "write",
+        "mealie_update_password": "write",
+        "mealie_update_recipe_image": "write",
+        "mealie_update_user": "write",
+        "mealie_update_user_image": "write",
+        "mealie_upload_one": "write",
+        "mealie_upload_recipe_asset": "write",
+}
+
+    def owner_method(tool_name: str):
+        """The Api method a served tool name names; None for a hand tool."""
+        for name, method in API_METHODS.items():
+            if tool_name == name or tool_name.endswith("_" + name):
+                return method
+        return None
 
     async def listed():
         _, mcp = build_server(
             "mealie_mcp",
             command_args=["--transport", "stdio", "--auth-type", "none"],
         )
-        return {tool.name: tool for tool in await mcp.list_tools()}
+        return {tool.name: tool for tool in await mcp.list_tools()}, mcp
 
-    served = asyncio.run(listed())
+    served, mcp = asyncio.run(listed())
+    assert set(served) == set(effects)
+    components = registered_tools(mcp)
     for name, effect in sorted(effects.items()):
-        assert name in served
         annotations = served[name].annotations
         if effect == "write":
-            assert annotations.destructive_hint is True
-            assert annotations.read_only_hint is False
-            assert is_declared_destructive(methods[name]) is True
+            assert annotations.destructive_hint is True, name
+            assert annotations.read_only_hint is False, name
+            method = owner_method(name)
+            served_fn = components[name].fn
+            declared = (method is not None and is_declared_destructive(method)) or (
+                served_fn is not None and is_declared_destructive(served_fn)
+            )
+            assert declared is True, name
         else:
-            assert annotations.read_only_hint is True
-            assert annotations.destructive_hint is False
+            assert annotations.read_only_hint is True, name
+            assert annotations.destructive_hint is False, name
+
+    # The two configuration reads serve their closed models: the served
+    # output schema is the model's own schema, fixed fields, closed.
+    app_schema = served["mealie_check_app_config"].output_schema
+    assert app_schema == AppConfigurationStatus.model_json_schema()
+    email_schema = served["mealie_check_email_config"].output_schema
+    assert email_schema == EmailConfigurationReadiness.model_json_schema()

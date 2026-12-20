@@ -4,8 +4,10 @@ from typing import Annotated, Any
 
 from fastmcp import FastMCP
 from fastmcp.dependencies import Depends
+from mcp.types import ToolAnnotations
 from pydantic import AfterValidator, BaseModel, Field
 from scion_sdk.mcp.concurrency import run_blocking
+from scion_sdk.mcp.destructive import destructive_operation
 
 from mealie_mcp.api.path_parameters import validate_recipe_slug
 from mealie_mcp.auth import get_client
@@ -25,6 +27,25 @@ Slug = Annotated[
     AfterValidator(validate_recipe_slug),
 ]
 
+#: The served effect of the typed write tools: each declares its destructive
+#: effect on the tool function itself, so the served surface is destructive
+#: and never read-only.
+# Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025
+WRITE_ANNOTATIONS = ToolAnnotations(
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=None,
+    open_world_hint=True,
+)
+
+#: The served effect of the typed lookup tools: read-only.
+READ_ANNOTATIONS = ToolAnnotations(
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=True,
+)
+
 
 async def _write(client: Any, method: str, data: BaseModel, **path: str) -> Any:
     """Preserve omitted fields and explicit nulls; serialize UUID/date values."""
@@ -38,7 +59,8 @@ async def _write(client: Any, method: str, data: BaseModel, **path: str) -> Any:
 def add_recipe_write_tools(mcp: FastMCP):
     """Add typed tools under the recipes domain's existing visibility policy."""
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=WRITE_ANNOTATIONS)
+    @destructive_operation
     async def mealie_recipe_create(
         data: CreateRecipe, client=Depends(get_client)
     ) -> Any:
@@ -48,7 +70,8 @@ def add_recipe_write_tools(mcp: FastMCP):
         """
         return await _write(client, "post_recipes", data)
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=WRITE_ANNOTATIONS)
+    @destructive_operation
     async def mealie_recipe_update(
         slug: Slug, data: Recipe, client=Depends(get_client)
     ) -> Any:
@@ -59,7 +82,8 @@ def add_recipe_write_tools(mcp: FastMCP):
         """
         return await _write(client, "put_recipes_slug", data, slug=slug)
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=WRITE_ANNOTATIONS)
+    @destructive_operation
     async def mealie_recipe_patch(
         slug: Slug, data: Recipe, client=Depends(get_client)
     ) -> Any:
@@ -69,21 +93,23 @@ def add_recipe_write_tools(mcp: FastMCP):
         """
         return await _write(client, "patch_one", data, slug=slug)
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=WRITE_ANNOTATIONS)
+    @destructive_operation
     async def mealie_recipe_food_create(
         data: CreateIngredientFood, client=Depends(get_client)
     ) -> Any:
         """Create a food record for recipe ingredients; look up existing foods first."""
         return await _write(client, "post_foods", data)
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=WRITE_ANNOTATIONS)
+    @destructive_operation
     async def mealie_recipe_unit_create(
         data: CreateIngredientUnit, client=Depends(get_client)
     ) -> Any:
         """Create a unit record for recipe ingredients; look up existing units first."""
         return await _write(client, "post_units", data)
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=READ_ANNOTATIONS)
     async def mealie_recipe_foods(
         *,
         search: str | None = None,
@@ -96,7 +122,7 @@ def add_recipe_write_tools(mcp: FastMCP):
             client.get_foods, search=search, page=page, per_page=per_page
         )
 
-    @mcp.tool(tags={"recipes", "typed"})
+    @mcp.tool(tags={"recipes", "typed"}, annotations=READ_ANNOTATIONS)
     async def mealie_recipe_units(
         *,
         search: str | None = None,

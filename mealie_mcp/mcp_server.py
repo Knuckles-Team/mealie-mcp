@@ -3,6 +3,7 @@ import warnings
 
 from fastmcp import Context, FastMCP
 from fastmcp.dependencies import Depends
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from scion_sdk.mcp.concurrency import run_blocking
 
@@ -30,7 +31,20 @@ def register_recipes_tools(mcp: FastMCP):
 
 
 def register_kg_tools(mcp: FastMCP):
-    @mcp.tool(tags={"kg"})
+    # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025 — the ingest tool reads the
+    # vendor API only (GET recipes and recipe images) and writes the knowledge
+    # graph, never the vendor; it is served read-only with its explicit
+    # annotation (the fleet's ingest precedent), so no served tool is left
+    # without a declared effect.
+    @mcp.tool(
+        tags={"kg"},
+        annotations=ToolAnnotations(
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=True,
+        ),
+    )
     async def mealie_ingest_recipes(
         params_json: str = Field(
             default="{}",

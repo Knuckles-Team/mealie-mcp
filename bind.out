@@ -1,0 +1,9 @@
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021 test_find_user_is_exact_and_names_group_and_household
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022 test_ensure_user_creates_once_without_administrator_or_exposed_password
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022 test_unapproved_ensure_user_changes_nothing
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023 test_token_results_are_sensitive_and_never_recorded
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024 test_remove_user_refuses_administrator_and_keeps_household_data
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024 test_unapproved_remove_user_changes_nothing
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023 test_unapproved_token_calls_change_nothing
+ok   CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024 test_the_served_lifecycle_tools_carry_their_declared_effects
+bindings: 8 checked, 0 failed

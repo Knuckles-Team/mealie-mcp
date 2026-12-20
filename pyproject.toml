@@ -78,3 +78,8 @@ debug_apt = ["default-jre", "ripgrep", "tree", "fd-find", "curl", "nano", "build
 
 [tool.pipelines.api_integration]
 baseline = 44.7
+
+[project.urls]
+Commit = "5d10c7c7f474918da4979953a59af0e7ba0d2d2a"
+Source = "https://github.com/Knuckles-Team/mealie-mcp"
+Tag = "v2.3.8"

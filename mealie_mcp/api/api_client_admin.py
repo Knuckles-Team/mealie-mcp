@@ -15,6 +15,7 @@ from scion_sdk.exceptions import RefusalError
 from scion_sdk.mcp.destructive import destructive_operation
 
 from mealie_mcp.api.api_client_base import BaseApiClient
+from mealie_mcp.config_models import AppConfigurationStatus, EmailConfigurationReadiness
 from mealie_mcp.person_models import UserAccount, UserEnsured, UserFound, UserRemoved
 from mealie_mcp.person_tools import record_token_issuance
 
@@ -74,6 +75,25 @@ def _user_account(record: Mapping[str, Any]) -> UserAccount:
     )
 
 
+def _app_configuration_status(record: Any) -> AppConfigurationStatus:
+    """Condense the upstream check answer to its seven fixed booleans.
+
+    Mealie serialises its models camel-cased; the pick reads the allowlist
+    only, so no field the upstream adds — not even a secret-shaped one —
+    reaches the model. Every value is coerced to a boolean.
+    """
+    record = record if isinstance(record, Mapping) else {}
+    return AppConfigurationStatus(
+        email_ready=bool(record.get("emailReady")),
+        ldap_ready=bool(record.get("ldapReady")),
+        ldap_disabled=bool(record.get("ldapDisabled")),
+        oidc_ready=bool(record.get("oidcReady")),
+        oidc_disabled=bool(record.get("oidcDisabled")),
+        base_url_set=bool(record.get("baseUrlSet")),
+        is_up_to_date=bool(record.get("isUpToDate")),
+    )
+
+
 def _named_records(page: Any) -> list[str]:
     """The canonical names of one admin list page, matched by name or slug."""
     items = page.get("items") if isinstance(page, dict) else None
@@ -114,10 +134,17 @@ class Api(BaseApiClient):
             "GET", "/api/admin/about/statistics", params=params, data=None
         )
 
-    def check_app_config(self, accept_language: Any | None = None) -> Any:
+    def check_app_config(
+        self, accept_language: Any | None = None
+    ) -> AppConfigurationStatus:
         """Check App Config"""
         params = None
-        return self.request("GET", "/api/admin/about/check", params=params, data=None)
+        raw = self.request("GET", "/api/admin/about/check", params=params, data=None)
+        # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025 — the upstream check
+        # answer is seven fixed booleans; the allowlist pick is the model's
+        # whole content, so a field the upstream adds cannot reach the
+        # result and the read stays a read.
+        return _app_configuration_status(raw)
 
     def get_admin_users(
         self,
@@ -330,10 +357,17 @@ class Api(BaseApiClient):
             "DELETE", f"/api/admin/groups/{item_id}", params=params, data=None
         )
 
-    def check_email_config(self, accept_language: Any | None = None) -> Any:
+    def check_email_config(
+        self, accept_language: Any | None = None
+    ) -> EmailConfigurationReadiness:
         """Check Email Config"""
         params = None
-        return self.request("GET", "/api/admin/email", params=params, data=None)
+        raw = self.request("GET", "/api/admin/email", params=params, data=None)
+        # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025 — upstream answers one
+        # boolean (EmailReady); the payload cannot hold a mail credential, so
+        # the read stays a read behind its closed model.
+        record = raw if isinstance(raw, Mapping) else {}
+        return EmailConfigurationReadiness(ready=bool(record.get("ready")))
 
     def send_test_email(self, data: dict, accept_language: Any | None = None) -> Any:
         """Send Test Email"""

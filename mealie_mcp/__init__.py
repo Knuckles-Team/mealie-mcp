@@ -2,7 +2,7 @@ from scion_sdk.connector import Connector
 
 from mealie_mcp.api_client import Api
 from mealie_mcp.auth import get_client
-from mealie_mcp.person_tools import mark_token_results_sensitive
+from mealie_mcp.tool_effects import register_tool_effects
 
 #: Operations the SDK refuses to serve unless they declare the owner-approval
 #: flag (SCION-SCM-R003.3): every non-read method whose name holds the
@@ -23,7 +23,7 @@ connector = Connector(
             ],
         },
     ),
-    verbose_register=mark_token_results_sensitive,
+    verbose_register=register_tool_effects,
     tools="mealie_mcp.mcp_server",
     instructions="mealie-mcp MCP Server — Mealie recipes, meal plans, shopping lists and household administration as typed per-operation tools.",
 )

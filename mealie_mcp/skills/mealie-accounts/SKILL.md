@@ -54,15 +54,18 @@ Each workflow is a tool-use contract in the connector ontology. Run the steps in
 
 1. `mealie_get_admin_users` (`accept_language`, `order_by`, `order_by_null_position`, `order_direction`, `page`, `pagination_seed`, `per_page`, `query_filter`) - Get admin users.
 2. `mealie_get_admin_users_item_id` (`accept_language`, `item_id`) - Get admin users item id.
-3. `mealie_post_admin_users` (`accept_language`, `data`) - Post admin users.
-4. `mealie_put_admin_users_item_id` (`accept_language`, `data`, `item_id`) - Put admin users item id.
-5. `mealie_delete_admin_users_item_id` (`accept_language`, `confirm`, `item_id`) - Delete admin users item id. (destructive: ask the operator first)
+3. `mealie_find_user` (`email`, `username`) - Find one user by e-mail or user name; returns at most one user with the group and household names, and never a password hash or token.
+4. `mealie_ensure_user` (`auth_method`, `confirm`, `email`, `full_name`, `group`, `household`, `username`) - Ensure a user exists in a named group and household; a generated password is never returned, logged or stored, and an unknown group or household is refused. (destructive: ask the operator first)
+5. `mealie_post_admin_users` (`accept_language`, `data`) - Post admin users.
+6. `mealie_put_admin_users_item_id` (`accept_language`, `data`, `item_id`) - Put admin users item id.
+7. `mealie_delete_admin_users_item_id` (`accept_language`, `confirm`, `item_id`) - Delete admin users item id. (destructive: ask the operator first)
+8. `mealie_remove_user` (`confirm`, `user_id`) - Remove a user, the only change that ends access: refuses an administrator and the caller's own account, reports the household the user belonged to, and leaves the household's recipes, meal plans and lists behind; a repeat reports unchanged. (destructive: ask the operator first)
 
 ### `mealie-manage-auth`
 
 1. `mealie_get_token` (`data`) - Get token.
 2. `mealie_forgot_password` (`accept_language`, `data`) - Run forgot password.
-3. `mealie_generate_token` (`accept_language`, `data`) - Run generate token.
+3. `mealie_generate_token` (`accept_language`, `confirm`, `data`) - Generate a password reset token; the result is sensitive and reaches only the caller of that call. (destructive: ask the operator first)
 4. `mealie_logout` (`accept_language`) - Run logout.
 5. `mealie_oauth_callback` (no parameters) - Run oauth callback.
 6. `mealie_oauth_login` (no parameters) - Run oauth login.

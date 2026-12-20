@@ -44,6 +44,8 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 
 - **FR-001**: Default content. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`.
 - **FR-002**: The pack extends only the core ontology. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`.
+- **FR-003**: The connector serves a person's account lifecycle: exact find, an ensure in a named group and household with no exposed password, sensitive tokens, and removal as the only way to end access. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024`.
+- **FR-004**: Every tool's effect is declared and every configuration read returns a closed model: every read tool returning configuration or credential-capable data has a closed named output model; value-bearing tools are destructive; every write tool is explicitly declared destructive. Rows: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025`.
 
 ## Success Criteria
 
@@ -86,3 +88,5 @@ The recipe classes join with the classes other fleet connectors serve through th
 |---|---|---|---|---|
 | FR-001 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001` | plan.md Production caller chain | T-001 | tests/test_default_content_surfaces.py::test_default_content_surfaces |
 | FR-002 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-003 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R021`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R022`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023`, `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024` | [plan.md](plan.md) | `tests/test_person_lifecycle.py::test_find_user_is_exact_and_names_group_and_household` | [test-spec.md](test-spec.md) |
+| FR-004 | `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025` | [plan.md](plan.md) | `tests/test_closed_config_models.py::test_the_config_reads_return_closed_models_with_exact_fields` | [test-spec.md](test-spec.md) |

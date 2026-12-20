@@ -1,7 +1,10 @@
 #!/usr/bin/env python
 from typing import Any
 
+from scion_sdk.mcp.destructive import destructive_operation
+
 from mealie_mcp.api.api_client_base import BaseApiClient
+from mealie_mcp.person_tools import record_token_issuance
 
 
 class Api(BaseApiClient):
@@ -340,14 +343,25 @@ class Api(BaseApiClient):
             "GET", "/api/households/invitations", params=params, data=None
         )
 
+    # Row: CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023 — the minted invitation
+    # token grants a sign-up, so this write carries the explicit
+    # destructive declaration: the owner-approval gate until scion-sdk
+    # 0.18.1 replaces destructive_operation with approval_required; the
+    # served ``confirm`` argument is only the second layer of that gate,
+    # never its source.
+    @destructive_operation
     def create_invite_token(
         self, data: dict, accept_language: Any | None = None
     ) -> Any:
         """Create Invite Token"""
         params = None
-        return self.request(
+        result = self.request(
             "POST", "/api/households/invitations", params=params, data=data
         )
+        # Row R023: the invitation token is a sensitive result; the issuance
+        # audit holds its length and digest only, never the value.
+        record_token_issuance(result, purpose="household-invitation")
+        return result
 
     def email_invitation(self, data: dict, accept_language: Any | None = None) -> Any:
         """Email Invitation"""

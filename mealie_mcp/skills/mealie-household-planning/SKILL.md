@@ -61,7 +61,7 @@ Each workflow is a tool-use contract in the connector ontology. Run the steps in
 10. `mealie_get_logged_in_user_household` (`accept_language`) - Get logged in user household.
 11. `mealie_get_one_household` (`accept_language`, `household_slug`) - Get one household.
 12. `mealie_get_statistics` (`accept_language`) - Get statistics.
-13. `mealie_create_invite_token` (`accept_language`, `data`) - Create invite token.
+13. `mealie_create_invite_token` (`accept_language`, `confirm`, `data`) - Create an invitation token; the result is sensitive and reaches only the caller of that call. (destructive: ask the operator first)
 14. `mealie_email_invitation` (`accept_language`, `data`) - Run email invitation.
 15. `mealie_set_member_permissions` (`accept_language`, `data`) - Set member permissions.
 16. `mealie_update_group_preferences` (`accept_language`, `data`) - Update group preferences.

@@ -14,3 +14,9 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [x] T008 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R023 Mark the reset and invitation token results sensitive and bind the redaction test.
 - [x] T009 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R024 Serve `mealie_remove_user`: destructive removal with an administrator guard and a household report.
 - [x] T010 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R025 Declare every write destructive through the one import-time mechanism, close the two configuration reads behind allowlist models, declare the value-bearing tools, and bind the enumeration and model tests.
+- [ ] T011 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.1 The connector states the recipe system role
+- [ ] T012 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.2 Show a copy of the list of record
+- [ ] T013 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.3 Read the foods that planned meals need
+- [ ] T014 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.4 Mark a recipe as cooked
+- [ ] T015 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.5 Find recipes by foods and nutrients
+- [ ] T016 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.6 The planner prompt follows the declared order

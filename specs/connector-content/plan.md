@@ -204,9 +204,21 @@ None. The constitution check passed.
 
 None. The rows depend only on the published `scion-sdk` package, which the connector imports.
 
+### The recipe system serves the household loop (CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026)
+
+- **Owner:** this connector; the change sits in `mealie_mcp/household_tools.py` (new).
+- **Cohesion:** one module `mealie_mcp/household_tools.py`, pure mapping functions beside thin tools, no state.
+- **Dependency direction:** The tools call the client methods, and the client calls the SDK transport. Nothing imports another connector.
+- **Interface depth:** 6 rows, each with one small tool contract or one packaged file. Call sites: the served tools and their tests.
+- **Special cases:** None beyond the typed refusals of the rows.
+- **State:** None. The upstream system holds every record.
+- **Environment:** Offline tests with recorded answers; one live read needs the settings of the connector.
+
 ## Phase 2: Task approach
 
 `tasks.md` holds one task per row, producer first. Rows that depend on none run in parallel. A task is checked when its `Spec:` trailer is on the default branch.
+
+The tasks of `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026` follow the row order: declaration first, tools next, the packaged prompt last.
 
 ## Complexity Tracking
 
@@ -223,6 +235,11 @@ None. The constitution check passed.
 - `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R001`: `mealie-mcp` in `pyproject.toml` runs `scion_sdk.cli:serve`, which builds the server from the `scion_sdk.connector` entry point `mealie_mcp:connector` (`mealie_mcp/__init__.py:6`); the SDK `Connector` then lists the packaged skills, ontology and prompts.
 - `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R002`: the ontology loader reads `mealie_mcp/ontology/` at server start; the engine imports the served pack and finds no redeclared core term.
 
+The rows of `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026` start at the host call, reach the served tool and end at the client method that each row names.
+
 ## Cross-repo seams
 
-None. The rows depend only on the published `scion-sdk` package, which the connector imports.
+- meal-nutrition-link: recipe peer: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R005`. Contract: [meal-nutrition-link.md](contracts/meal-nutrition-link.md).
+- Seam: the surface aggregator read (PIPE-GATES-R014.17): `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004`. Contract: [surface-aggregator-read.md](contracts/surface-aggregator-read.md).
+
+The rows depend only on the published `scion-sdk` package, which the connector imports.

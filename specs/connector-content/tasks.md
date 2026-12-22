@@ -20,3 +20,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T014 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.4 Mark a recipe as cooked
 - [ ] T015 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.5 Find recipes by foods and nutrients
 - [ ] T016 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.6 The planner prompt follows the declared order
+- [ ] T017 [US1] CONN-MEALIE-MCP-CONNECTOR-CONTENT-R030 Emit the shopping-item-link peer edges of a recipe ingredient and a shopping-list item and bind the tests.

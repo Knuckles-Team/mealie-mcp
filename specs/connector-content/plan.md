@@ -239,6 +239,7 @@ The rows of `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026` start at the host call, rea
 
 ## Cross-repo seams
 
+- Seam: the shared item key of ingredients and list items: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R030`. Contract: [shopping-item-link.md](contracts/shopping-item-link.md).
 - Contract — shared vocabulary, roles and write rules: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R026.1`. Contract: [household-and-outreach-seam.md](contracts/household-and-outreach-seam.md).
 - meal-nutrition-link: recipe peer: `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R005`. Contract: [meal-nutrition-link.md](contracts/meal-nutrition-link.md).
 - Seam: the surface aggregator read (PIPE-GATES-R014.17): `CONN-MEALIE-MCP-CONNECTOR-CONTENT-R004`. Contract: [surface-aggregator-read.md](contracts/surface-aggregator-read.md).
